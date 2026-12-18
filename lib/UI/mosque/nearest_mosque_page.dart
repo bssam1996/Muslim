@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../utils/snapshot_cache.dart';
 import '../../utils/mosque_search_cache.dart';
 import '../../shared/retry_notice.dart';
+import '../../shared/app_dropdown.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -221,39 +222,13 @@ class _NearestMosquePageClassState extends State<NearestMosquePageClass> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final radius = DropdownButtonFormField<int>(
-            isExpanded: true,
-            itemHeight: null,
-            isDense: false,
-            initialValue: _selectedRadiusMeters,
-            dropdownColor: AppPalette.of(context).canvas,
-            decoration: InputDecoration(
-              labelText: 'Nearest_Mosque_Radius'.tr(),
-              labelStyle: TextStyle(color: AppPalette.of(context).text),
-              enabledBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: AppPalette.of(context).border),
-              ),
-              disabledBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: AppPalette.of(context).muted),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: AppPalette.of(context).accent),
-              ),
-            ),
-            iconEnabledColor: AppPalette.of(context).text,
-            iconDisabledColor: AppPalette.of(context).muted,
-            style: TextStyle(color: AppPalette.of(context).text),
-            items: _radiusOptionsMeters
-                .map(
-                  (int radius) => DropdownMenuItem<int>(
-                    value: radius,
-                    child: Text(
-                      formatMosqueDistance(radius.toDouble()),
-                      style: TextStyle(color: AppPalette.of(context).text),
-                    ),
-                  ),
-                )
-                .toList(),
+          final radius = AppDropdown<int>(
+            label: 'Nearest_Mosque_Radius'.tr(),
+            value: _selectedRadiusMeters,
+            options: {
+              for (final radius in _radiusOptionsMeters)
+                radius: formatMosqueDistance(radius.toDouble()),
+            },
             onChanged: _loading
                 ? null
                 : (int? value) {
@@ -282,6 +257,7 @@ class _NearestMosquePageClassState extends State<NearestMosquePageClass> {
                   children: [radius, const SizedBox(height: 8), search],
                 )
               : Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(child: radius),
                     const SizedBox(width: 12),

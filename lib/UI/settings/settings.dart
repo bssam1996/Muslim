@@ -5,11 +5,11 @@ import '../../utils/prayer_data_repository.dart';
 import '../../utils/web_prayer_push.dart';
 import '../../utils/prayer_schedule.dart';
 import '../prayer_notifications/prayer_notifications.dart';
+import 'package:muslim/shared/app_dropdown.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'package:muslim/shared/appearance_picker.dart';
 import 'package:muslim/shared/widget_appearance_picker.dart';
 import 'dart:convert';
-import 'package:dropdown_search/dropdown_search.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -254,118 +254,6 @@ class _SettingsPageClassState extends State<SettingsPageClass> {
     }
   }
 
-  PopupProps<String> _settingsPopupProps({bool showSearchBox = true}) {
-    return PopupProps.menu(
-      showSearchBox: showSearchBox,
-      showSelectedItems: true,
-      fit: FlexFit.loose,
-      constraints: const BoxConstraints(maxHeight: 360),
-      menuProps: MenuProps(
-        backgroundColor: AppPalette.of(context).panel,
-        surfaceTintColor: AppPalette.of(context).panel,
-        elevation: 12,
-        shadowColor: Colors.black54,
-        borderRadius: const BorderRadius.all(Radius.circular(14)),
-      ),
-      searchFieldProps: TextFieldProps(
-        style: TextStyle(color: AppPalette.of(context).text),
-        cursorColor: AppPalette.of(context).accent,
-        decoration: InputDecoration(
-          hintText: "Settings_Dropdown_Search".tr(),
-          hintStyle: TextStyle(color: AppPalette.of(context).accent),
-          prefixIcon: Icon(Icons.search, color: AppPalette.of(context).accent),
-          filled: true,
-          fillColor: AppPalette.of(context).canvas,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: AppPalette.of(context).border),
-            borderRadius: const BorderRadius.all(Radius.circular(10)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-              color: AppPalette.of(context).accent,
-              width: 1.5,
-            ),
-            borderRadius: const BorderRadius.all(Radius.circular(10)),
-          ),
-        ),
-      ),
-      itemBuilder: _buildSettingsDropdownItem,
-      emptyBuilder: (BuildContext context, String searchEntry) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Text(
-          "Settings_Dropdown_No_Results".tr(),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppPalette.of(context).accent),
-        ),
-      ),
-    );
-  }
-
-  DropDownDecoratorProps _settingsDropdownDecorator({
-    required String label,
-    required String helperText,
-  }) {
-    return DropDownDecoratorProps(
-      baseStyle: TextStyle(
-        color: AppPalette.of(context).text,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-      ),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: AppPalette.of(context).accent),
-        helperText: helperText,
-        helperStyle: TextStyle(color: AppPalette.of(context).accent),
-        suffixIconColor: AppPalette.of(context).accent,
-        enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: AppPalette.of(context).border),
-        ),
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(
-            color: AppPalette.of(context).accent,
-            width: 1.5,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSettingsDropdownItem(
-    BuildContext context,
-    String item,
-    bool isDisabled,
-    bool isSelected,
-  ) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    child: Material(
-      color: isSelected
-          ? AppPalette.of(context).accentSurface
-          : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
-        side: BorderSide(
-          color: isSelected
-              ? AppPalette.of(context).accent
-              : Colors.transparent,
-        ),
-      ),
-      child: ListTile(
-        title: Text(
-          item,
-          style: TextStyle(
-            color: isDisabled
-                ? AppPalette.of(context).muted
-                : AppPalette.of(context).text,
-          ),
-        ),
-        trailing: isSelected
-            ? Icon(Icons.check, color: AppPalette.of(context).accent)
-            : null,
-      ),
-    ),
-  );
-
   Widget _settingsPanel(String title, Widget child) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.section),
     child: Material(
@@ -423,14 +311,12 @@ class _SettingsPageClassState extends State<SettingsPageClass> {
     ValueChanged<String?> onChanged,
   ) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: DropdownSearch<String>(
-      popupProps: _settingsPopupProps(showSearchBox: values.length > 3),
-      items: (filter, infiniteScrollProps) => values,
-      decoratorProps: _settingsDropdownDecorator(
-        label: title.tr(),
-        helperText: description.tr(),
-      ),
-      selectedItem: selected,
+    child: AppDropdown<String>.search(
+      label: title.tr(),
+      helperText: description.tr(),
+      showSearchBox: values.length > 3,
+      options: {for (final value in values) value: value},
+      value: selected,
       onChanged: onChanged,
     ),
   );

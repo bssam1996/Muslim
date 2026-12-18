@@ -1,9 +1,9 @@
 import 'package:muslim/shared/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../models/dua_catalog.dart';
+import 'reading_language.dart';
 
-bool duaArabic(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'ar';
+bool duaArabic(BuildContext context) => ReadingLanguageScope.arabicOf(context);
 String dl(BuildContext context, String en, String ar) =>
     duaArabic(context) ? ar : en;
 String dt(BuildContext context, DuaText text) =>
@@ -29,7 +29,8 @@ class DuaStyle extends StatelessWidget {
   const DuaStyle({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => AppReaderStyle(child: child);
+  Widget build(BuildContext context) =>
+      AppReaderStyle(child: ReadingLanguageScope(child: child));
 }
 
 String duaOriginLabel(

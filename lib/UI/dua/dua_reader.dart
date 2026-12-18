@@ -5,20 +5,21 @@ import 'dua_preferences.dart';
 import 'models/dua_catalog.dart';
 import 'widgets/dua_sources.dart';
 import 'widgets/dua_style.dart';
+import 'widgets/reading_language.dart';
 
 String duaShareText(
   DuaEntry entry,
   DuaCatalog catalog, {
   bool meaning = false,
+  bool arabic = true,
 }) => [
-  entry.title.en,
-  entry.title.ar,
+  entry.title.resolve(arabic),
   for (final block in entry.blocks) ...[
-    block.arabic,
-    if (meaning) block.meaning,
+    if (arabic) block.arabic,
+    if (!arabic || meaning) block.meaning,
   ],
   for (final source in catalog.sourcesFor([entry]))
-    '${source.title.en}\n${source.url}',
+    '${source.title.resolve(arabic)}\n${source.url}',
 ].join('\n\n');
 
 class DuaReader extends StatefulWidget {
@@ -59,6 +60,7 @@ class _DuaReaderState extends State<DuaReader> {
   }
 
   Future<void> _export(BuildContext context, {required bool share}) async {
+    final arabic = duaArabic(context);
     try {
       if (share) {
         final box = context.findRenderObject() as RenderBox;
@@ -68,16 +70,23 @@ class _DuaReaderState extends State<DuaReader> {
               widget.entry,
               widget.catalog,
               meaning: _shareMeaning,
+              arabic: arabic,
             ),
             sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
           ),
         );
       } else {
-        await Clipboard.setData(ClipboardData(text: widget.entry.arabic));
+        await Clipboard.setData(
+          ClipboardData(
+            text: widget.entry.blocks
+                .map((block) => arabic ? block.arabic : block.meaning)
+                .join('\n\n'),
+          ),
+        );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(dl(context, 'Arabic copied', 'تم نسخ النص العربي')),
+              content: Text(dl(context, 'Duaa copied', 'تم نسخ الدعاء')),
             ),
           );
         }
@@ -106,6 +115,7 @@ class _DuaReaderState extends State<DuaReader> {
         animation: widget.preferences,
         builder: (context, _) {
           final e = widget.entry, prefs = widget.preferences;
+          final arabic = duaArabic(context);
           final colors = Theme.of(context).colorScheme;
           return Scaffold(
             appBar: AppBar(
@@ -140,6 +150,7 @@ class _DuaReaderState extends State<DuaReader> {
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 12),
+                        const ReadingLanguagePicker(),
                         Text(
                           duaOriginLabel(context, e, widget.catalog),
                           style: TextStyle(
@@ -258,23 +269,22 @@ class _DuaReaderState extends State<DuaReader> {
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     SelectableText(
-                                      block.arabic,
+                                      arabic ? block.arabic : block.meaning,
                                       key: ValueKey('recitation-${block.id}'),
-                                      textDirection: TextDirection.rtl,
-                                      textAlign: TextAlign.center,
+                                      textDirection: arabic
+                                          ? TextDirection.rtl
+                                          : TextDirection.ltr,
+                                      textAlign: arabic
+                                          ? TextAlign.center
+                                          : TextAlign.start,
                                       style: TextStyle(
-                                        fontFamily: 'Uthman',
-                                        fontSize: prefs.fontSize,
-                                        height: 1.9,
+                                        fontFamily: arabic ? 'Uthman' : null,
+                                        fontSize: arabic
+                                            ? prefs.fontSize
+                                            : prefs.fontSize * 0.7,
+                                        height: arabic ? 1.9 : 1.6,
                                       ),
                                     ),
-                                    if (!duaArabic(context)) ...[
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        block.meaning,
-                                        textDirection: TextDirection.ltr,
-                                      ),
-                                    ],
                                     if (prefs.transliteration &&
                                         block.transliteration.isNotEmpty) ...[
                                       const SizedBox(height: 12),
@@ -390,7 +400,7 @@ class _DuaReaderState extends State<DuaReader> {
                               onPressed: () => _export(context, share: false),
                               icon: const Icon(Icons.copy),
                               label: Text(
-                                dl(context, 'Copy Arabic', 'نسخ العربية'),
+                                dl(context, 'Copy duaa', 'نسخ الدعاء'),
                               ),
                             ),
                             Builder(
@@ -409,19 +419,20 @@ class _DuaReaderState extends State<DuaReader> {
                             ),
                           ],
                         ),
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            dl(
-                              context,
-                              'Include English meaning when sharing',
-                              'تضمين المعنى الإنجليزي عند المشاركة',
+                        if (arabic)
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              dl(
+                                context,
+                                'Include English meaning when sharing',
+                                'تضمين المعنى الإنجليزي عند المشاركة',
+                              ),
                             ),
+                            value: _shareMeaning,
+                            onChanged: (value) =>
+                                setState(() => _shareMeaning = value),
                           ),
-                          value: _shareMeaning,
-                          onChanged: (value) =>
-                              setState(() => _shareMeaning = value),
-                        ),
                         Wrap(
                           spacing: 8,
                           children: [

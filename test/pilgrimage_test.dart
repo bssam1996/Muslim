@@ -14,6 +14,7 @@ import 'package:muslim/UI/dua/pilgrimage/pilgrimage_journey_page.dart';
 import 'package:muslim/UI/dua/pilgrimage/pilgrimage_models.dart';
 import 'package:muslim/UI/dua/pilgrimage/pilgrimage_routes.dart';
 import 'package:muslim/UI/dua/pilgrimage/pilgrimage_sources.dart';
+import 'package:muslim/UI/dua/widgets/reading_language.dart';
 
 Widget host(Widget child, {bool arabic = false}) => MaterialApp(
   theme: AppTheme.build(Brightness.light),
@@ -132,6 +133,64 @@ void main() {
     expect(DuaSearch.matches('المزدلفة', step.searchTerms), isTrue);
     expect(DuaSearch.matches('Muzdalifah', step.searchTerms), isTrue);
   });
+
+  testWidgets(
+    'reading language is shared by Hajj and Umrah and independent of app locale',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        ReadingLanguageScope.preferenceKey: 'en',
+      });
+      await tester.pumpWidget(
+        host(const PilgrimageJourneyPage(hajj: false), arabic: true),
+      );
+      await tester.pumpAndSettle();
+      final englishChoice = find.byKey(const ValueKey('reading-language-en'));
+      expect(tester.widget<ChoiceChip>(englishChoice).selected, isTrue);
+      final step = find.byKey(const ValueKey('step-ihram'));
+      await reveal(tester, step);
+      await tester.tap(step);
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text(talbiyah.meaning));
+      expect(find.text(talbiyah.arabic), findsNothing);
+      expect(
+        Directionality.of(tester.element(find.text(talbiyah.meaning))),
+        TextDirection.ltr,
+      );
+      expect(
+        Localizations.localeOf(
+          tester.element(find.text(talbiyah.meaning)),
+        ).languageCode,
+        'ar',
+      );
+
+      final arabicChoice = find.byKey(const ValueKey('reading-language-ar'));
+      await tester.scrollUntilVisible(
+        arabicChoice,
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(arabicChoice);
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text(talbiyah.arabic));
+      expect(find.text(talbiyah.meaning), findsNothing);
+      expect(
+        Directionality.of(tester.element(find.text(talbiyah.arabic))),
+        TextDirection.rtl,
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(umrahRoute().first.title.ar), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(host(const PilgrimageJourneyPage(hajj: true)));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(arabicChoice).selected, isTrue);
+      expect(
+        Localizations.localeOf(tester.element(arabicChoice)).languageCode,
+        'en',
+      );
+    },
+  );
 
   testWidgets(
     'step four opens matching guidance, next/previous and source index',

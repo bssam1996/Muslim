@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../shared/app_dropdown.dart';
 import '../../shared/constants.dart';
 import '../../utils/api_utils.dart';
 import '../../utils/helper.dart';
@@ -150,26 +151,18 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
         if (enabled)
           Padding(
             padding: const EdgeInsetsDirectional.only(bottom: 10),
-            child: DropdownButtonFormField<int>(
+            child: AppDropdown<int>(
               key: ValueKey(name),
-              initialValue: minutes,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'Prayer_Reminder_Minutes'.tr(),
-              ),
-              items: [
+              label: 'Prayer_Reminder_Minutes'.tr(),
+              value: minutes,
+              options: {
                 for (final option in options)
-                  DropdownMenuItem(
-                    value: option,
-                    child: Text(
-                      option == 0
-                          ? 'Web_Notifications_No_Reminder'.tr()
-                          : 'Prayer_Reminder_Minutes_Before'.tr(
-                              namedArgs: {'minutes': '$option'},
-                            ),
-                    ),
-                  ),
-              ],
+                  option: option == 0
+                      ? 'Web_Notifications_No_Reminder'.tr()
+                      : 'Prayer_Reminder_Minutes_Before'.tr(
+                          namedArgs: {'minutes': '$option'},
+                        ),
+              },
               onChanged: _busy
                   ? null
                   : (value) => setState(() {

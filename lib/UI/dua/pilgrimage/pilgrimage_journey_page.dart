@@ -2,6 +2,7 @@ import 'package:muslim/shared/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../dua_search.dart';
+import '../widgets/reading_language.dart';
 import 'journey_route.dart';
 import 'pilgrimage_content.dart';
 import 'pilgrimage_models.dart';
@@ -83,14 +84,12 @@ class _PilgrimageJourneyPageState extends State<PilgrimageJourneyPage> {
     setState(() => _selected = steps[index].id);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PilgrimageStyle(
-          child: JourneyStepDetails(
-            steps: steps,
-            initialIndex: index,
-            onSelected: (id) {
-              if (mounted) setState(() => _selected = id);
-            },
-          ),
+        builder: (_) => JourneyStepDetails(
+          steps: steps,
+          initialIndex: index,
+          onSelected: (id) {
+            if (mounted) setState(() => _selected = id);
+          },
         ),
       ),
     );
@@ -150,6 +149,7 @@ class _PilgrimageJourneyPageState extends State<PilgrimageJourneyPage> {
                             ),
                           ),
                           const SizedBox(height: 16),
+                          const ReadingLanguagePicker(),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
@@ -308,7 +308,8 @@ class PilgrimageStyle extends StatelessWidget {
   const PilgrimageStyle({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => AppReaderStyle(child: child);
+  Widget build(BuildContext context) =>
+      AppReaderStyle(child: ReadingLanguageScope(child: child));
 }
 
 class JourneyStepDetails extends StatefulWidget {
@@ -353,7 +354,10 @@ class _JourneyStepDetailsState extends State<JourneyStepDetails> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      PilgrimageStyle(child: Builder(builder: _buildDetails));
+
+  Widget _buildDetails(BuildContext context) {
     final step = widget.steps[_index];
     final ar = pilgrimageArabic(context);
     return Scaffold(
@@ -377,6 +381,7 @@ class _JourneyStepDetailsState extends State<JourneyStepDetails> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
+                const ReadingLanguagePicker(),
                 Text(step.stage.resolve(ar)),
                 // Keep actions discoverable even when several long duaa cards
                 // precede them (especially the two rak'ahs after Tawaf).
@@ -556,19 +561,15 @@ class _ContentCard extends StatelessWidget {
             if (content.arabic.isNotEmpty) ...[
               const SizedBox(height: 20),
               SelectableText(
-                content.arabic,
-                textDirection: TextDirection.rtl,
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                  fontFamily: 'Uthman',
-                  fontSize: 27,
-                  height: 1.8,
+                ar ? content.arabic : content.meaning,
+                textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+                textAlign: TextAlign.start,
+                style: TextStyle(
+                  fontFamily: ar ? 'Uthman' : null,
+                  fontSize: ar ? 27 : 19,
+                  height: ar ? 1.8 : 1.6,
                 ),
               ),
-              if (!ar) ...[
-                const SizedBox(height: 16),
-                Text(content.meaning, textDirection: TextDirection.ltr),
-              ],
               if (transliteration && content.transliteration.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 SelectableText(

@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'pilgrimage_models.dart';
+import '../widgets/reading_language.dart';
 
 bool pilgrimageArabic(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'ar';
+    ReadingLanguageScope.arabicOf(context);
 String pilgrimageLabel(BuildContext context, String en, String ar) =>
     pilgrimageArabic(context) ? ar : en;
 
@@ -58,7 +59,8 @@ class SourceCitation extends StatelessWidget {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        builder: (_) => SourceReader(source: source),
+        builder: (_) =>
+            ReadingLanguageScope(child: SourceReader(source: source)),
       ),
     );
   }

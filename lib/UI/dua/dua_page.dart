@@ -9,6 +9,7 @@ import 'pilgrimage/pilgrimage_journey_page.dart';
 import 'search/dua_library_search.dart';
 import 'widgets/dua_sources.dart';
 import 'widgets/dua_style.dart';
+import 'widgets/reading_language.dart';
 
 class DuaPageClass extends StatefulWidget {
   const DuaPageClass({super.key});
@@ -287,6 +288,7 @@ class _DuaLibraryPageState extends State<DuaLibraryPage> {
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 14),
+                            const ReadingLanguagePicker(),
                             TextField(
                               key: const ValueKey('duaa-search'),
                               controller: _query,

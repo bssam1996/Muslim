@@ -2,6 +2,7 @@ import '../../utils/prayer_notification_status.dart';
 import '../../utils/prayer_alert_options.dart';
 import 'prayer_alert_options_editor.dart';
 import 'dart:convert';
+import 'package:muslim/shared/app_dropdown.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'dart:async';
 import 'dart:io';
@@ -682,32 +683,15 @@ class _PrayerNotificationsPageClassState
   Widget _buildDropdownField({
     required String label,
     required String value,
-    required List<DropdownMenuItem<String>> items,
+    required Map<String, String> items,
     required ValueChanged<String?> onChanged,
   }) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: DropdownButtonFormField<String>(
-        isExpanded: true,
-        itemHeight: null,
-        isDense: false,
-        initialValue: value,
-        iconEnabledColor: AppPalette.of(context).text,
-        dropdownColor: AppPalette.of(context).panel,
-        style: detailsStyle,
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(color: AppPalette.of(context).text),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: AppPalette.of(context).border),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: AppPalette.of(context).accent),
-          ),
-        ),
-        items: items,
+      child: AppDropdown<String>(
+        label: label,
+        value: value,
+        options: items,
         onChanged: _scheduleBusy ? null : onChanged,
       ),
     );
@@ -757,16 +741,12 @@ class _PrayerNotificationsPageClassState
         _buildDropdownField(
           label: "Prayer_Notifications_Mode_Title".tr(),
           value: selectedMode,
-          items: [
-            DropdownMenuItem(
-              value: prayerNotificationModeVibrationOnly,
-              child: Text("Prayer_Notifications_Mode_Vibration_Only".tr()),
-            ),
-            DropdownMenuItem(
-              value: prayerNotificationModeCustomSound,
-              child: Text("Prayer_Notifications_Mode_Custom_Sound".tr()),
-            ),
-          ],
+          items: {
+            prayerNotificationModeVibrationOnly:
+                'Prayer_Notifications_Mode_Vibration_Only'.tr(),
+            prayerNotificationModeCustomSound:
+                'Prayer_Notifications_Mode_Custom_Sound'.tr(),
+          },
           onChanged: (value) {
             if (value == null) {
               return;
@@ -777,20 +757,16 @@ class _PrayerNotificationsPageClassState
         if (selectedMode == prayerNotificationModeCustomSound &&
             adhanOptions.isNotEmpty)
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: _buildDropdownField(
                   label: "Prayer_Notifications_Sound_Title".tr(),
                   value: resolvedSound,
-                  items: adhanOptions
-                      .map(
-                        (soundKey) => DropdownMenuItem(
-                          value: soundKey,
-                          child: Text(_adhanLabel(soundKey)),
-                        ),
-                      )
-                      .toList(),
+                  items: {
+                    for (final soundKey in adhanOptions)
+                      soundKey: _adhanLabel(soundKey),
+                  },
                   onChanged: (value) {
                     if (value == null) {
                       return;
@@ -801,7 +777,7 @@ class _PrayerNotificationsPageClassState
               ),
               const SizedBox(width: 8),
               Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(bottom: 2),
                 child: IconButton(
                   tooltip: (isPreviewingSound ? 'Audio_Stop' : 'Audio_Preview')
                       .tr(),

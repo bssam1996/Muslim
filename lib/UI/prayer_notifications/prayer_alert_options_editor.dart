@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../shared/app_dropdown.dart';
 import '../../utils/prayer_alert_options.dart';
 
 class PrayerAlertOptionsEditor extends StatefulWidget {
@@ -141,21 +142,11 @@ class _PrayerAlertOptionsEditorState extends State<PrayerAlertOptionsEditor> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: DropdownButtonFormField<String>(
+      child: AppDropdown<String>(
         key: ValueKey('$label:$value:$_fieldRevision'),
-        initialValue: value,
-        isExpanded: true,
-        itemHeight: null,
-        decoration: InputDecoration(
-          labelText: label.tr(),
-          border: const OutlineInputBorder(),
-        ),
-        items: items.entries
-            .map(
-              (entry) =>
-                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-            )
-            .toList(),
+        label: label.tr(),
+        value: value,
+        options: items,
         onChanged: widget.enabled ? change : null,
       ),
     );

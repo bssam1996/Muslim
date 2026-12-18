@@ -13,6 +13,7 @@ import 'package:muslim/UI/dua/dua_reader.dart';
 import 'package:muslim/UI/dua/models/dua_catalog.dart';
 import 'package:muslim/UI/dua/search/dua_library_search.dart';
 import 'package:muslim/UI/dua/widgets/dua_sources.dart';
+import 'package:muslim/UI/dua/widgets/reading_language.dart';
 
 DuaCatalog pilot() => DuaCatalog.decode(duaPreviewJson, allowPreview: true);
 Widget host(Widget child, {bool arabic = false}) => MaterialApp(
@@ -264,8 +265,60 @@ void main() {
         duaShareText(e, c, meaning: true),
         contains(e.blocks.last.meaning),
       );
+      final english = duaShareText(e, c, arabic: false);
+      expect(english, contains(e.blocks.last.meaning));
+      expect(english, isNot(contains(e.blocks.last.arabic)));
     },
   );
+  testWidgets('reading preference switches the duaa and survives reopening', (
+    tester,
+  ) async {
+    final catalog = pilot();
+    final entry = catalog.entries.singleWhere((e) => e.id == 'new-garment');
+    final block = entry.blocks.single;
+    await tester.pumpWidget(host(DuaLibraryPage(catalog: catalog)));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('duaa-search')),
+      'new shirt',
+    );
+    await tester.pumpAndSettle();
+    final item = find.byKey(const ValueKey('duaa-entry-new-garment'));
+    await reveal(tester, item);
+    await tester.tap(item);
+    await tester.pumpAndSettle();
+    final recitation = find.byKey(ValueKey('recitation-${block.id}'));
+    await reveal(tester, recitation);
+    expect(tester.widget<SelectableText>(recitation).data, block.meaning);
+    expect(find.text(block.arabic), findsNothing);
+
+    final arabicChoice = find.byKey(const ValueKey('reading-language-ar'));
+    await tester.scrollUntilVisible(
+      arabicChoice,
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(arabicChoice);
+    await tester.pumpAndSettle();
+    await reveal(tester, recitation);
+    expect(tester.widget<SelectableText>(recitation).data, block.arabic);
+    expect(find.text(block.meaning), findsNothing);
+    expect(
+      Localizations.localeOf(tester.element(recitation)).languageCode,
+      'en',
+    );
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(ReadingLanguageScope.preferenceKey), 'ar');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text(entry.title.ar), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(host(DuaLibraryPage(catalog: catalog)));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(arabicChoice).selected, isTrue);
+  });
   testWidgets(
     'library search opens correct reader and preserves query on return',
     (tester) async {
@@ -416,7 +469,7 @@ void main() {
           tester
               .widget<EditableText>(find.byType(EditableText).first)
               .textDirection,
-          TextDirection.rtl,
+          arabic ? TextDirection.rtl : TextDirection.ltr,
         );
         expect(tester.takeException(), isNull);
       },

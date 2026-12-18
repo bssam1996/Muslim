@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../shared/app_dropdown.dart';
 
 import '../biographies/biography_scaffold.dart';
 import '../biographies/storage/book_storage.dart';
@@ -222,43 +223,20 @@ class _LibraryBooksPageState extends State<LibraryBooksPage> {
             Text(book.titleKey.tr(), style: biographyHeadingStyle),
             const SizedBox(height: 8),
             if (slot.editions.length > 1) ...[
-              InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'Books_Choose_Language'.tr(),
-                  border: const OutlineInputBorder(),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    key: ValueKey('book_language_${slot.titleKey}'),
-                    value: book.id,
-                    isExpanded: true,
-                    itemHeight: null,
-                    items: [
-                      for (final edition in slot.editions)
-                        DropdownMenuItem(
-                          value: edition.id,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              'Books_Language_${edition.language}'.tr(),
-                            ),
-                          ),
-                        ),
-                    ],
-                    onChanged: busy
-                        ? null
-                        : (id) {
-                            if (id == null) return;
-                            setState(
-                              () => _selectedEditionIds[slot.titleKey] = id,
-                            );
-                          },
-                  ),
-                ),
+              AppDropdown<String>.button(
+                buttonKey: ValueKey('book_language_${slot.titleKey}'),
+                label: 'Books_Choose_Language'.tr(),
+                value: book.id,
+                options: {
+                  for (final edition in slot.editions)
+                    edition.id: 'Books_Language_${edition.language}'.tr(),
+                },
+                onChanged: busy
+                    ? null
+                    : (id) {
+                        if (id == null) return;
+                        setState(() => _selectedEditionIds[slot.titleKey] = id);
+                      },
               ),
               const SizedBox(height: 8),
             ],

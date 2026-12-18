@@ -22,6 +22,8 @@ Link to the privacy policy of third-party service providers used by the app
 
 We want to inform you that whenever you use our Service, in a case of an error in the app we collect data and information (through third-party products) on your phone called Log Data. This Log Data may include information such as your device Internet Protocol (“IP”) address, device name, operating system version, the configuration of the app when utilizing our Service, the time and date of your use of the Service, and other statistics.
 
+If you enable web prayer notifications, Muslim stores your browser's push subscription, your saved prayer location and calculation settings, your language, and your alert choices on its server. The worker uses those details to schedule reminders and sends notification text through your browser's push provider. Turning off web notifications in Muslim removes the subscription and its scheduled alerts. Browser notification permission can also be managed in your browser or device settings.
+
 **Cookies**
 
 Cookies are files with a small amount of data that are commonly used as anonymous unique identifiers. These are sent to your browser from the websites that you visit and are stored on your device's internal memory.

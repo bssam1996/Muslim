@@ -41,6 +41,10 @@
 
 ## Container deployment
 
+For browser prayer notifications, see the [production setup](web_prayer_notifications_plan.md#mini-pc-rollout). It uses the same API and web images plus a Compose worker connected to PostgreSQL.
+
+Copy [`.env.docker.example`](.env.docker.example) to `.env` on the mini PC if you need to set image tags, published ports, or Web Push settings. The template contains public values and paths to local secret files. Store the PostgreSQL connection URI and private VAPID key in those files on the mini PC.
+
 Both mobile and web use `https://api-muslim.bplusplus.uk/` by default. The web
 container serves the compiled Flutter app with Nginx; the visitor's browser calls
 the public API directly:
@@ -70,7 +74,7 @@ to **Public** in GitHub Packages to allow anonymous pulls, or run
 for a private package. Package visibility is separate from repository visibility.
 
 The web container has no dependency on the API container or its internal address.
-The existing `8003:8000` API port mapping is unchanged.
+The API publishes container port `8000` on host port `8003` by default. Use `API_BIND_ADDRESS` and `API_PORT` to set the host binding and port.
 
 Copy `compose.yaml` to the mini PC, or add this service to its existing Compose
 file alongside `api`:

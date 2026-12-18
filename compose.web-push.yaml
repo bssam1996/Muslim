@@ -1,0 +1,42 @@
+services:
+  api:
+    environment:
+      WEB_PUSH_DATABASE_URL_FILE: /run/secrets/muslim_database_url
+    secrets:
+      - muslim_database_url
+
+  prayer-push-worker:
+    image: ${MUSLIM_API_IMAGE:-ghcr.io/bssam1996/muslimapi:latest}
+    command: ["python", "-m", "utils.web_push.worker"]
+    environment:
+      WEB_PUSH_DATABASE_URL_FILE: /run/secrets/muslim_database_url
+      WEB_PUSH_VAPID_KEY_FILE: /run/secrets/muslim_vapid_key
+      WEB_PUSH_VAPID_CONTACT: ${WEB_PUSH_VAPID_CONTACT:-https://muslim.bplusplus.uk}
+    secrets:
+      - muslim_database_url
+      - muslim_vapid_key
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-m", "utils.web_push.worker", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  muslim_database_url:
+    file: ${WEB_PUSH_DATABASE_URL_SECRET:-./secrets/muslim_database_url}
+  muslim_vapid_key:
+    file: ${WEB_PUSH_VAPID_KEY_SECRET:-./secrets/muslim_vapid_key}

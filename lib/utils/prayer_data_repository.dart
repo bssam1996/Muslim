@@ -6,6 +6,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'homewidget_utils.dart' as widgets;
 import 'refresh_coordinator.dart';
+import 'web_prayer_push.dart';
 
 final _settingsRefresh = RefreshCoordinator();
 
@@ -13,7 +14,10 @@ final _settingsRefresh = RefreshCoordinator();
 /// prayer notifications. Concurrent changes coalesce after the current load.
 Future<bool> refreshSavedPrayerConfiguration() =>
     _settingsRefresh.runAfterCurrent(() async {
-      final window = await loadSavedPrayerWindow();
+      final (window, webUpdated) = await (
+        loadSavedPrayerWindow(),
+        webPrayerPush.sync(SharedPreferences.getInstance()),
+      ).wait;
       if (window.configuration.isEmpty) return false;
       final success = await helper.handleNotifications(
         SharedPreferences.getInstance(),
@@ -23,7 +27,7 @@ Future<bool> refreshSavedPrayerConfiguration() =>
       if (!kIsWeb && Platform.isAndroid && window.days.isNotEmpty) {
         await widgets.updateHomePage(window.days, window.configuration);
       }
-      return success && window.complete;
+      return success && window.complete && webUpdated;
     });
 
 class SavedPrayerWindow {

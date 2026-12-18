@@ -2,9 +2,12 @@ name: muslim-api
 
 services:
   api:
-    image: ghcr.io/bssam1996/muslimapi:latest
+    image: ${MUSLIM_API_IMAGE:-ghcr.io/bssam1996/muslimapi:latest}
+    environment:
+      WEB_PUSH_ORIGIN: ${WEB_PUSH_ORIGIN:-https://muslim.bplusplus.uk}
+      WEB_PUSH_PUBLIC_KEY: ${WEB_PUSH_PUBLIC_KEY:-}
     ports:
-      - "8003:8000"
+      - "${API_BIND_ADDRESS:-0.0.0.0}:${API_PORT:-8003}:8000"
     restart: unless-stopped
     init: true
     read_only: true

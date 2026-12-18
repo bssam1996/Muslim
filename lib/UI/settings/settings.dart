@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import '../../utils/serial_task_queue.dart';
 import '../../utils/prayer_data_repository.dart';
+import '../../utils/web_prayer_push.dart';
 import '../../utils/prayer_schedule.dart';
 import '../prayer_notifications/prayer_notifications.dart';
 import 'package:muslim/shared/app_theme.dart';
@@ -1311,13 +1312,14 @@ class _SettingsPageClassState extends State<SettingsPageClass> {
     }
   }
 
-  void _changelanguage(String? val) {
+  Future<void> _changelanguage(String? val) async {
     if (val == null) return;
     setState(() => selectedlocale = val);
     if (val == "English") {
-      context.setLocale(const Locale("en", "US"));
+      await context.setLocale(const Locale("en", "US"));
     } else if (val == "العربية") {
-      context.setLocale(const Locale("ar", "EG"));
+      await context.setLocale(const Locale("ar", "EG"));
     }
+    if (kIsWeb) await webPrayerPush.sync(widget.prefs);
   }
 }

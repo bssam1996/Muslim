@@ -48,3 +48,7 @@ key.jks
 commands.txt
 .kilo
 muslim-upload.jks
+.env
+.env.*
+!/.env.docker.example
+/secrets/

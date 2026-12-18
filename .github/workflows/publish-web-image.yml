@@ -81,6 +81,7 @@ jobs:
           trap 'docker logs muslim-web-check; docker rm -f muslim-web-check' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:18080/healthz
           curl --fail --silent --output /dev/null http://127.0.0.1:18080/
+          curl --fail --silent http://127.0.0.1:18080/push-sw.js | grep -Fq 'showNotification'
           test "$(docker exec muslim-web-check id -u)" != 0
 
       - name: Build and publish

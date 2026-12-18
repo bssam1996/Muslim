@@ -25,6 +25,7 @@ import 'package:muslim/shared/retry_notice.dart';
 import 'package:muslim/utils/android_startup.dart';
 import 'package:muslim/utils/refresh_coordinator.dart';
 import 'package:muslim/utils/prayer_schedule.dart';
+import 'package:muslim/utils/web_prayer_push.dart';
 import 'package:muslim/shared/web_home_style.dart';
 import 'package:muslim/shared/responsive_web_layout.dart';
 import 'package:muslim/utils/api_utils.dart' as api_utils;
@@ -351,6 +352,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
 
   Future<bool> _fetchPrayerTimes({bool forceRefresh = false}) async {
     if (!mounted) return false;
+    if (kIsWeb) unawaited(webPrayerPush.sync(_prefs, automatic: true));
     setState(() {
       _isRefreshing = true;
       _refreshErrorKey = null;
@@ -574,7 +576,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
               : AppPalette.of(context).canvas,
           drawer: AppDrawer(
             showQiblah: !kIsWeb,
-            showNotifications: !kIsWeb && Platform.isAndroid,
+            showNotifications: kIsWeb || Platform.isAndroid,
             footer: _buildAppVersionFooter(),
             onDestination: (destination) {
               Navigator.of(context).pop();

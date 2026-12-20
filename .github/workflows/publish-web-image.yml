@@ -79,9 +79,12 @@ jobs:
             --security-opt no-new-privileges:true --cap-drop ALL \
             --publish 127.0.0.1:18080:8080 muslim-web:check
           trap 'docker logs muslim-web-check; docker rm -f muslim-web-check' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:18080/healthz
-          curl --fail --silent --output /dev/null http://127.0.0.1:18080/
-          curl --fail --silent http://127.0.0.1:18080/push-sw.js | grep -Fq 'showNotification'
+          curl --retry 10 --retry-all-errors --retry-delay 1 --connect-timeout 2 --max-time 5 --fail --silent --show-error http://127.0.0.1:18080/healthz
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18080/
+          curl --fail --silent --show-error --output "$RUNNER_TEMP/prayer-push-sw.js" http://127.0.0.1:18080/prayer-push-sw.js
+          grep -Fq 'showNotification' "$RUNNER_TEMP/prayer-push-sw.js"
+          curl --fail --silent --show-error --output "$RUNNER_TEMP/push-sw.js" http://127.0.0.1:18080/push-sw.js
+          grep -Fq 'prayer-push-sw.js' "$RUNNER_TEMP/push-sw.js"
           test "$(docker exec muslim-web-check id -u)" != 0
 
       - name: Build and publish

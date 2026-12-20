@@ -14,19 +14,72 @@ class ResponsiveWebViewport extends StatelessWidget {
     builder: (context, constraints) {
       final width = math.min(constraints.maxWidth, 1120.0);
       final mediaQuery = MediaQuery.of(context);
-      return ColoredBox(
-        color: AppPalette.of(context).canvas,
-        child: Center(
-          child: SizedBox(
-            width: width,
-            height: constraints.maxHeight,
-            child: MediaQuery(
-              data: mediaQuery.copyWith(
-                size: Size(width, mediaQuery.size.height),
+      final palette = AppPalette.of(context);
+      return DecoratedBox(
+        key: const ValueKey('web-backdrop'),
+        decoration: BoxDecoration(gradient: palette.webBackdropGradient),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.95, -0.65),
+                    radius: 0.9,
+                    colors: [
+                      (palette.dark ? const Color(0xFF7862C5) : Colors.white)
+                          .withValues(alpha: palette.dark ? 0.24 : 0.55),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
               ),
-              child: child,
             ),
-          ),
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0.95, 0.75),
+                    radius: 0.85,
+                    colors: [
+                      const Color(
+                        0xFF43AFA7,
+                      ).withValues(alpha: palette.dark ? 0.24 : 0.20),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.canvas,
+                  boxShadow: [
+                    if (constraints.maxWidth > width)
+                      BoxShadow(
+                        color: const Color(
+                          0xFF1A173C,
+                        ).withValues(alpha: palette.dark ? 0.55 : 0.18),
+                        blurRadius: 48,
+                        spreadRadius: 3,
+                      ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: width,
+                  height: constraints.maxHeight,
+                  child: MediaQuery(
+                    data: mediaQuery.copyWith(
+                      size: Size(width, mediaQuery.size.height),
+                    ),
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     },

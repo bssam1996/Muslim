@@ -22,6 +22,20 @@ class AppPalette {
   Color get accent => scheme.secondary;
   Color get accentSurface => scheme.secondaryContainer;
   Color get border => scheme.outlineVariant;
+  LinearGradient get webBackdropGradient => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: dark
+        ? const [Color(0xFF11152D), Color(0xFF2A2150), Color(0xFF123D43)]
+        : const [Color(0xFFE2D9F5), Color(0xFFEBEFFA), Color(0xFFBDE3E0)],
+  );
+  LinearGradient get webContentGradient => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: dark
+        ? const [Color(0xFF201C45), Color(0xFF17153B), Color(0xFF203943)]
+        : const [Color(0xFFF0EAFB), Color(0xFFF7F5FC), Color(0xFFE2F2EF)],
+  );
   LinearGradient get highlightGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

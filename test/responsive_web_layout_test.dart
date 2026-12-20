@@ -41,6 +41,13 @@ void main() {
         ),
       );
       final expectedWidth = width > 1120 ? 1120.0 : width;
+      final backdrop = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('web-backdrop')),
+      );
+      expect(
+        (backdrop.decoration as BoxDecoration).gradient,
+        isA<LinearGradient>(),
+      );
       expect(routeSize, Size(expectedWidth, 900));
       expect(tester.getSize(find.byType(Scaffold)).width, expectedWidth);
       expect(

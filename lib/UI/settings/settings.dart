@@ -4,7 +4,7 @@ import '../../utils/serial_task_queue.dart';
 import '../../utils/prayer_data_repository.dart';
 import '../../utils/web_prayer_push.dart';
 import '../../utils/prayer_schedule.dart';
-import '../prayer_notifications/prayer_notifications.dart';
+import '../../shared/app_navigation.dart';
 import 'package:muslim/shared/app_dropdown.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'package:muslim/shared/appearance_picker.dart';
@@ -458,20 +458,24 @@ class _SettingsPageClassState extends State<SettingsPageClass> {
             ),
             _section('Prayer_Notifications_Title', [
               ListTile(
+                key: const ValueKey('settings_prayer_notifications'),
                 contentPadding: EdgeInsets.zero,
                 title: Text('Prayer_Notifications_Manage'.tr()),
                 subtitle: Text(
-                  (!kIsWeb && Platform.isAndroid
+                  (kIsWeb
+                          ? 'Web_Notifications_Description'
+                          : Platform.isAndroid
                           ? 'Prayer_Notifications_Desc'
                           : 'Prayer_Notifications_Not_Supported')
                       .tr(),
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: !kIsWeb && Platform.isAndroid
+                onTap: kIsWeb || Platform.isAndroid
                     ? () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) =>
-                              PrayerNotificationsPageClass(prefs: widget.prefs),
+                          builder: (_) => AppDestination.notifications.page(
+                            preferences: widget.prefs,
+                          ),
                         ),
                       )
                     : null,

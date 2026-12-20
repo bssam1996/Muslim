@@ -3,19 +3,25 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import 'package:web/web.dart' as web;
+import 'web_push_browser_info.dart';
 
 class WebPushBrowser {
   web.ServiceWorkerRegistration? _registration;
 
-  bool get needsInstallation {
+  WebPushBrowserInfo get info {
     final navigator = web.window.navigator;
-    final mobileApple =
-        RegExp(r'iPhone|iPad|iPod').hasMatch(navigator.userAgent) ||
-        (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1);
-    return mobileApple &&
-        !web.window.matchMedia('(display-mode: standalone)').matches &&
-        navigator.getProperty<JSBoolean?>('standalone'.toJS)?.toDart != true;
+    return WebPushBrowserInfo.detect(
+      userAgent: navigator.userAgent,
+      platform: navigator.platform,
+      maxTouchPoints: navigator.maxTouchPoints,
+    );
   }
+
+  bool get needsInstallation =>
+      info.kind == WebPushBrowserKind.appleMobile &&
+      !web.window.matchMedia('(display-mode: standalone)').matches &&
+      web.window.navigator.getProperty<JSBoolean?>('standalone'.toJS)?.toDart !=
+          true;
 
   bool get supported =>
       web.window.isSecureContext &&
@@ -26,15 +32,21 @@ class WebPushBrowser {
   String get permission => supported ? web.Notification.permission : 'default';
 
   Uri get _base => Uri.parse(web.document.baseURI);
+  String get _scope => _base.resolve('prayer-push/').toString();
+  String get _script => _base.resolve('prayer-push-sw.js').toString();
 
   Future<void> prepare() async {
-    final script = _base.resolve('push-sw.js').toString();
+    // Flutter's offline worker owns the root scope. Push subscriptions must
+    // use a separate registration so Flutter upgrades cannot replace theirs.
     final registration = await web.window.navigator.serviceWorker
-        .register(script.toJS)
+        .register(
+          _script.toJS,
+          web.RegistrationOptions(scope: _scope, updateViaCache: 'none'),
+        )
         .toDart
         .timeout(const Duration(seconds: 12));
     for (var attempt = 0; attempt < 60; attempt++) {
-      if (registration.active?.scriptURL == script &&
+      if (registration.active?.scriptURL == _script &&
           registration.active?.state == 'activated') {
         _registration = registration;
         return;
@@ -49,14 +61,16 @@ class WebPushBrowser {
     final registration =
         _registration ??
         await web.window.navigator.serviceWorker
-            .getRegistration(_base.toString())
+            .getRegistration(_scope)
             .toDart
             .timeout(const Duration(seconds: 5));
     if (registration == null ||
-        registration.active?.scriptURL !=
-            _base.resolve('push-sw.js').toString()) {
+        registration.scope != _scope ||
+        registration.active?.scriptURL != _script ||
+        registration.active?.state != 'activated') {
       return null;
     }
+    _registration = registration;
     return registration.pushManager.getSubscription().toDart.timeout(
       const Duration(seconds: 5),
     );
@@ -93,6 +107,26 @@ class WebPushBrowser {
 
   Future<void> unsubscribe() async {
     final subscription = await _current();
+    if (subscription != null) {
+      await subscription.unsubscribe().toDart.timeout(
+        const Duration(seconds: 8),
+      );
+    }
+  }
+
+  Future<void> unsubscribeLegacy() async {
+    if (!supported) return;
+    final registration = await web.window.navigator.serviceWorker
+        .getRegistration(_base.toString())
+        .toDart
+        .timeout(const Duration(seconds: 5));
+    if (registration == null || registration.scope != _base.toString()) {
+      return;
+    }
+    final subscription = await registration.pushManager
+        .getSubscription()
+        .toDart
+        .timeout(const Duration(seconds: 5));
     if (subscription != null) {
       await subscription.unsubscribe().toDart.timeout(
         const Duration(seconds: 8),

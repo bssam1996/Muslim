@@ -571,9 +571,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
           return FetchAPI(forceRefresh: true);
         },
         child: Scaffold(
-          backgroundColor: _styledWeb
-              ? AppPalette.of(context).canvas
-              : AppPalette.of(context).canvas,
+          backgroundColor: AppPalette.of(context).canvas,
           drawer: AppDrawer(
             showQiblah: !kIsWeb,
             showNotifications: kIsWeb || Platform.isAndroid,
@@ -592,9 +590,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
             },
           ),
           appBar: AppBar(
-            backgroundColor: _styledWeb
-                ? AppPalette.of(context).canvas
-                : AppPalette.of(context).canvas,
+            backgroundColor: AppPalette.of(context).canvas,
             elevation: _styledWeb ? 0 : null,
             title: Text(
               widget.title.tr(),
@@ -634,15 +630,12 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
           ),
           body: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: _styledWeb
-                    ? [
-                        AppPalette.of(context).canvas,
-                        AppPalette.of(context).panel,
-                      ]
-                    : [
+              gradient: kIsWeb
+                  ? AppPalette.of(context).webContentGradient
+                  : LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
                         AppPalette.of(context).canvas,
                         AppPalette.of(context).canvas,
                         AppPalette.of(context).canvas,
@@ -653,7 +646,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
                         AppPalette.of(context).canvas,
                         // interpolatedColor4,
                       ],
-              ),
+                    ),
             ),
             child: SafeArea(
               child: SingleChildScrollView(

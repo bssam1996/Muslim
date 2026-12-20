@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/app_dropdown.dart';
+import '../../shared/app_theme.dart';
 import '../../shared/constants.dart';
 import '../../utils/api_utils.dart';
 import '../../utils/helper.dart';
 import '../../utils/prayer_alert_options.dart';
 import '../../utils/web_prayer_push.dart';
 import '../settings/settings.dart';
+import 'web_notification_setup_guide.dart';
 
 class WebPrayerNotifications extends StatefulWidget {
   const WebPrayerNotifications({super.key, required this.preferences});
@@ -20,7 +22,8 @@ class WebPrayerNotifications extends StatefulWidget {
   State<WebPrayerNotifications> createState() => _WebPrayerNotificationsState();
 }
 
-class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
+class _WebPrayerNotificationsState extends State<WebPrayerNotifications>
+    with WidgetsBindingObserver {
   SharedPreferences? _prefs;
   Map<String, int?> _prayers = {};
   Map<String, int?> _saved = {};
@@ -28,10 +31,12 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
   String? _publicKey;
   String? _location;
   String? _feedback;
+  String? _observedPermission;
   bool _busy = true;
 
   WebPrayerPush get _service => webPrayerPush;
-  bool get _active => _status != null;
+  bool get _active =>
+      _status != null && _service.browser.permission == 'granted';
   bool get _canEnable =>
       _publicKey != null &&
       _location != null &&
@@ -41,19 +46,46 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !_busy &&
+        _observedPermission != _service.browser.permission) {
+      _refresh();
+    }
+  }
+
+  void _refresh() {
+    if (_busy) return;
+    setState(() => _busy = true);
+    _load(preserveChoices: true);
+  }
+
+  Future<void> _load({bool preserveChoices = false}) async {
+    _publicKey = null;
+    _status = null;
+    _feedback = null;
     try {
       final prefs = await widget.preferences;
       final location = await getSavedLocation();
       final choices = _service.choices(prefs);
       if (!mounted) return;
+      if (!preserveChoices || _prefs == null) {
+        _prayers = Map.of(choices);
+        _saved = choices;
+      }
       _prefs = prefs;
       _location = location['error'] == '' ? getAddressLocation(location) : null;
-      _prayers = Map.of(choices);
-      _saved = choices;
       if (_service.browser.supported && !_service.browser.needsInstallation) {
         _publicKey = await _service.prepare();
         if (_service.token(prefs) != null) {
@@ -68,6 +100,7 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
     } catch (_) {
       _feedback = 'Web_Notifications_Unavailable';
     } finally {
+      _observedPermission = _service.browser.permission;
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -88,6 +121,7 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
           ? 'Web_Notifications_Blocked'
           : 'Web_Notifications_Save_Failed';
     } finally {
+      _observedPermission = _service.browser.permission;
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -182,7 +216,11 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
         _service.browser.supported && !_service.browser.needsInstallation;
     return Scaffold(
       appBar: AppBar(title: Text('Prayer_Notifications_Title'.tr())),
-      body: Center(
+      body: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: AppPalette.of(context).webContentGradient,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: ListView(
@@ -191,6 +229,17 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
               if (_busy) const LinearProgressIndicator(),
               const SizedBox(height: 12),
               Text(_availability.tr()),
+              if (!_busy &&
+                  !_active &&
+                  !(_prefs != null && _service.pendingRemoval(_prefs!))) ...[
+                const SizedBox(height: 14),
+                WebNotificationSetupGuide(
+                  browser: _service.browser.info,
+                  needsInstallation: _service.browser.needsInstallation,
+                  supported: _service.browser.supported,
+                  permission: _service.browser.permission,
+                ),
+              ],
               if (supported && _location != null)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -210,8 +259,7 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
                       ),
                     );
                     if (!mounted) return;
-                    setState(() => _busy = true);
-                    await _load();
+                    _refresh();
                   },
                 ),
               if (_active)
@@ -251,16 +299,10 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications> {
                       onPressed: _busy || !_canEnable ? null : _enable,
                       child: Text('Web_Notifications_Enable'.tr()),
                     ),
-                  if (supported && !_busy && _publicKey == null)
+                  if (supported && !_active)
                     OutlinedButton(
-                      onPressed: () {
-                        setState(() {
-                          _busy = true;
-                          _feedback = null;
-                        });
-                        _load();
-                      },
-                      child: Text('Web_Notifications_Retry'.tr()),
+                      onPressed: _busy ? null : _refresh,
+                      child: Text('Web_Notifications_Check_Again'.tr()),
                     ),
                   if (_active)
                     OutlinedButton(

@@ -144,7 +144,18 @@ class WebPrayerPush {
     );
     _lastRegistration = body;
     await prefs.setString(_prayersKey, jsonEncode(prayers));
+    await _cleanupLegacySubscription();
     return _object(response);
+  }
+
+  Future<void> _cleanupLegacySubscription() async {
+    // Only remove the old subscription after the API has accepted the new one.
+    // A failed cleanup must not invalidate an otherwise working registration.
+    try {
+      await browser.unsubscribeLegacy();
+    } catch (_) {
+      // A later successful sync can retry this cleanup.
+    }
   }
 
   Future<Map<String, dynamic>> enable(
@@ -198,7 +209,11 @@ class WebPrayerPush {
       await prefs.remove(_tokenKey);
       await prefs.remove(_pendingRemovalKey);
     } finally {
-      await browser.unsubscribe();
+      try {
+        await browser.unsubscribe();
+      } finally {
+        await browser.unsubscribeLegacy();
+      }
     }
   }
 
@@ -240,13 +255,19 @@ class WebPrayerPush {
           await _remove(prefs);
           return true;
         }
-        final active = await browser.current();
+        var active = await browser.current();
+        if (active == null && browser.permission == 'granted') {
+          // Existing users may still have a subscription on the root service
+          // worker. Reconnect using the dedicated registration when permitted.
+          active = await browser.subscribe(await prepare());
+        }
         if (active == null) return false;
         final body = await _registrationBody(prefs, active, choices(prefs));
         if (body == null) return false;
         if (body != _lastRegistration || !automatic) {
           await _request('PUT', 'subscription', token: credential, body: body);
           _lastRegistration = body;
+          await _cleanupLegacySubscription();
         }
         _retryAt = null;
         return true;

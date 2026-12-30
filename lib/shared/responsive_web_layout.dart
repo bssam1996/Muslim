@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'festival_art.dart';
 import 'package:muslim/shared/app_theme.dart';
 
 /// Bounds the web navigator and gives routes the size they actually occupy.
@@ -52,6 +53,21 @@ class ResponsiveWebViewport extends StatelessWidget {
                 ),
               ),
             ),
+            if (palette.celebration case final event?)
+              IgnorePointer(
+                child: RepaintBoundary(
+                  child: Opacity(
+                    opacity: .42,
+                    child: CustomPaint(
+                      painter: FestivalArt(
+                        event,
+                        FestivalSurface.paper,
+                        dark: palette.dark,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Center(
               child: DecoratedBox(
                 decoration: BoxDecoration(

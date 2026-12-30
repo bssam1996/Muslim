@@ -221,6 +221,17 @@ class _PrayerAlertOptionsEditorState extends State<PrayerAlertOptionsEditor> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
         ],
+        if (widget.adhanEnabled)
+          SwitchListTile.adaptive(
+            key: const ValueKey('adhan_volume_buttons'),
+            contentPadding: EdgeInsets.zero,
+            title: Text('Prayer_Volume_Buttons'.tr()),
+            subtitle: Text('Prayer_Volume_Buttons_Help'.tr()),
+            value: options.volumeButtons,
+            onChanged: widget.enabled
+                ? (value) => widget.onChanged({'volumeButtons': value})
+                : null,
+          ),
         const Divider(),
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,

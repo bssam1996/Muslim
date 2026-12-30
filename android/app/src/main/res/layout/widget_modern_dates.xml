@@ -1,10 +1,21 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/modern_dates" android:layout_width="match_parent"
     android:layout_height="28dp" android:orientation="horizontal" android:gravity="center_vertical">
-    <TextView android:id="@+id/modern_hijri_top" style="@style/ModernWidgetText"
-        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-        android:gravity="start" android:textColor="@color/widget_modern_gold"
-        android:text="@string/hijriDate_text" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="start|center_vertical">
+            <ImageView android:id="@+id/widget_moon"
+                android:layout_width="12dp" android:layout_height="12dp"
+                android:layout_marginEnd="2dp" />
+            <TextView android:id="@+id/modern_hijri_top" style="@style/ModernWidgetText"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:gravity="start" android:textColor="@color/widget_modern_gold"
+                android:text="@string/hijriDate_text" />
+        </LinearLayout>
+        <ImageView android:id="@+id/festival_marker"
+            android:layout_width="22dp" android:layout_height="22dp"
+            android:layout_gravity="center" android:visibility="gone"
+            android:importantForAccessibility="no" />
     <TextView android:id="@+id/modern_gregorian_top" style="@style/ModernWidgetLabel"
         android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
         android:gravity="end" android:text="@string/gregorianDate_text" />

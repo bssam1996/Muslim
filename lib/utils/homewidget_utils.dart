@@ -9,6 +9,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../shared/celebration.dart';
 import 'api_utils.dart' as api_utils;
 import 'helper.dart' as helper;
 import 'prayer_schedule.dart';
@@ -275,6 +276,16 @@ Future<void> _publishWidgetDays(
   bool localize = false,
 }) async {
   final now = DateTime.now();
+  // After Isha the schedule may preview tomorrow, but the theme stays on today.
+  final today = days.where((day) => day.date == prayerDate(now)).firstOrNull;
+  final celebration = Celebration.on(
+    now,
+    hijri: today?.dateData['hijri']?['date']?.toString(),
+  );
+  await HomeWidget.saveWidgetData<String>(
+    'widget_celebration',
+    celebration?.name ?? '',
+  );
   final current = widgetPrayerDisplayDay(days, now: now);
   final display = current == null
       ? <String, dynamic>{}

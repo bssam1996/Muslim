@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -40,7 +41,7 @@ class _QiblahClassState extends State<QiblahClass> {
       backgroundColor: AppPalette.of(context).canvas,
     ),
     backgroundColor: AppPalette.of(context).panel,
-    body: SafeArea(
+    body: FestivalPageBody(
       child: FutureBuilder<bool?>(
         future: _deviceSupport,
         builder: (context, snapshot) {

@@ -27,23 +27,34 @@
             android:contentDescription="@string/gregorianDate_text"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/gregorianDate_text"
             android:textColor="@color/widget_classic_date"
             android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/hijriDate_text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:contentDescription="@string/hijriDate_text"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:singleLine="true"
-            android:text="@string/hijriDate_text"
-            android:textColor="@color/widget_classic_date"
-            android:textSize="13sp" />
+        <ImageView android:id="@+id/festival_marker"
+            android:layout_width="18dp" android:layout_height="18dp"
+            android:layout_gravity="center" android:visibility="gone"
+            android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center">
+            <ImageView android:id="@+id/widget_moon"
+                android:layout_width="13dp" android:layout_height="13dp"
+                android:layout_marginEnd="2dp" />
+            <TextView
+                android:id="@+id/hijriDate_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="6sp"
+                android:autoSizeMaxTextSize="13sp" android:autoSizeStepGranularity="1sp"
+                android:text="@string/hijriDate_text"
+                android:textColor="@color/widget_classic_date"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
@@ -62,7 +73,7 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
             android:paddingLeft="8dp"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/fajr_label"
             android:textColor="@color/widget_classic_label"
             android:textSize="13sp" />
@@ -76,7 +87,7 @@
             android:contentDescription="@string/fajr_text"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/fajr_text"
             android:textColor="@color/widget_classic_time"
             android:textSize="14sp"
@@ -99,7 +110,7 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
             android:paddingLeft="8dp"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/sunrise_label"
             android:textColor="@color/widget_classic_label"
             android:textSize="13sp" />
@@ -113,7 +124,7 @@
             android:contentDescription="@string/sunrise_text"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/sunrise_text"
             android:textColor="@color/widget_classic_time"
             android:textSize="14sp"
@@ -136,7 +147,7 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
             android:paddingLeft="8dp"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/dhuhr_label"
             android:textColor="@color/widget_classic_label"
             android:textSize="13sp" />
@@ -150,7 +161,7 @@
             android:contentDescription="@string/dhuhr_text"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/dhuhr_text"
             android:textColor="@color/widget_classic_time"
             android:textSize="14sp"
@@ -173,7 +184,7 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
             android:paddingLeft="8dp"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/asr_label"
             android:textColor="@color/widget_classic_label"
             android:textSize="13sp" />
@@ -187,7 +198,7 @@
             android:contentDescription="@string/asr_text"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/asr_text"
             android:textColor="@color/widget_classic_time"
             android:textSize="14sp"
@@ -210,7 +221,7 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
             android:paddingLeft="8dp"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/maghrib_label"
             android:textColor="@color/widget_classic_label"
             android:textSize="13sp" />
@@ -224,7 +235,7 @@
             android:contentDescription="@string/maghrib_text"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/maghrib_text"
             android:textColor="@color/widget_classic_time"
             android:textSize="14sp"
@@ -246,7 +257,7 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
             android:paddingLeft="8dp"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/isha_label"
             android:textColor="@color/widget_classic_label"
             android:textSize="13sp" />
@@ -260,7 +271,7 @@
             android:contentDescription="@string/isha_text"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:singleLine="true"
+            android:maxLines="1"
             android:text="@string/isha_text"
             android:textColor="@color/widget_classic_time"
             android:textSize="14sp"

@@ -36,6 +36,7 @@ class AdhanPlaybackService : Service() {
     private var focus: AudioFocusRequest? = null
     internal var session: MediaSession? = null
         private set
+    private var volumeButtons = false
     private var controlsRegistered = false
     private var lastRingerMode = AudioManager.RINGER_MODE_NORMAL
     private var lastVolumes = emptyMap<Int, Int>()
@@ -55,7 +56,7 @@ class AdhanPlaybackService : Service() {
     private val volumeObserver = object : ContentObserver(handler) {
         override fun onChange(selfChange: Boolean) {
             val current = volumeSnapshot()
-            if (running && current.any { (stream, value) -> value < (lastVolumes[stream] ?: value) }) {
+            if (running && !volumeButtons && current.any { (stream, value) -> value != (lastVolumes[stream] ?: value) }) {
                 stopPlayback()
             }
             lastVolumes = current
@@ -88,15 +89,29 @@ class AdhanPlaybackService : Service() {
                 return START_NOT_STICKY
             }
             val independentAudio = alarm.optBoolean("forceSound") || !alarm.isNull("volume")
-            val attributes = AudioAttributes.Builder().setUsage(if (independentAudio) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
+            // Use the local media stream so Android routes hardware keys to the
+            // playing Adhan even when the activity is in the background.
+            val adjustable = alarm.optBoolean("volumeButtons")
+            val stream = when {
+                adjustable -> AudioManager.STREAM_MUSIC
+                independentAudio -> AudioManager.STREAM_ALARM
+                else -> AudioManager.STREAM_NOTIFICATION
+            }
+            val gain = if (adjustable) AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
+                else AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+            val attributes = AudioAttributes.Builder().setUsage(when {
+                adjustable -> AudioAttributes.USAGE_MEDIA
+                independentAudio -> AudioAttributes.USAGE_ALARM
+                else -> AudioAttributes.USAGE_NOTIFICATION
+            })
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
             val granted = if (Build.VERSION.SDK_INT >= 26) {
-                focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                focus = AudioFocusRequest.Builder(gain)
                     .setAudioAttributes(attributes).setOnAudioFocusChangeListener(focusListener).build()
                 audio.requestAudioFocus(focus!!)
             } else {
                 @Suppress("DEPRECATION")
-                audio.requestAudioFocus(focusListener, if (independentAudio) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                audio.requestAudioFocus(focusListener, stream, gain)
             }
             if (granted != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                 showFallback(this, alarm)
@@ -104,13 +119,13 @@ class AdhanPlaybackService : Service() {
                 return START_NOT_STICKY
             }
             if (!alarm.isNull("volume") && !audio.isVolumeFixed) {
-                val old = audio.getStreamVolume(AudioManager.STREAM_ALARM)
-                val maximum = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                val old = audio.getStreamVolume(stream)
+                val maximum = audio.getStreamMaxVolume(stream)
                 val volume = alarm.getDouble("volume").coerceIn(0.0, 1.0)
                 val applied = if (volume == 0.0) 0 else (volume * maximum).roundToInt().coerceAtLeast(1)
                 getSharedPreferences(VOLUME_STORE, MODE_PRIVATE).edit()
-                    .putInt("original", old).putInt("applied", applied).commit()
-                audio.setStreamVolume(AudioManager.STREAM_ALARM, applied, 0)
+                    .putInt("stream", stream).putInt("original", old).putInt("applied", applied).commit()
+                audio.setStreamVolume(stream, applied, 0)
             }
             startControls(alarm, attributes)
             manager.notify(PLAYBACK_ID, notification(this, alarm, true, session))
@@ -147,6 +162,7 @@ class AdhanPlaybackService : Service() {
         AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION).associateWith { audio.getStreamVolume(it) }
 
     internal fun startControls(alarm: JSONObject, attributes: AudioAttributes) {
+        volumeButtons = alarm.optBoolean("volumeButtons")
         running = true
         session = MediaSession(this, "PrayerAudio").apply {
             setPlaybackToLocal(attributes)
@@ -170,7 +186,7 @@ class AdhanPlaybackService : Service() {
             @Suppress("DEPRECATION")
             registerReceiver(ringerReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
         }
-        contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
+        if (!volumeButtons) contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
         controlsRegistered = true
     }
 
@@ -185,7 +201,7 @@ class AdhanPlaybackService : Service() {
         running = false
         if (controlsRegistered) {
             unregisterReceiver(ringerReceiver)
-            contentResolver.unregisterContentObserver(volumeObserver)
+            if (!volumeButtons) contentResolver.unregisterContentObserver(volumeObserver)
             controlsRegistered = false
         }
         session?.isActive = false
@@ -194,13 +210,13 @@ class AdhanPlaybackService : Service() {
         handler.removeCallbacksAndMessages(null)
         player?.release()
         player = null
+        restoreVolume(this)
         if (Build.VERSION.SDK_INT >= 26) focus?.let { audio.abandonAudioFocusRequest(it) }
         else {
             @Suppress("DEPRECATION")
             audio.abandonAudioFocus(focusListener)
         }
         focus = null
-        restoreVolume(this)
     }
 
     override fun onDestroy() {
@@ -215,6 +231,14 @@ class AdhanPlaybackService : Service() {
         private const val CHANNEL = "muslim_adhan_playback_v1"
         private const val PLAYBACK_ID = 900001
         private const val VOLUME_STORE = "adhan_volume_restore_v1"
+
+        fun handleVolumeKey(direction: Int): Boolean {
+            val service = activeService ?: return false
+            if (!running) return false
+            if (!service.volumeButtons) return stopIfPlaying()
+            service.audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+            return true
+        }
 
         /** Lets foreground volume/mute keys silence the current occurrence only. */
         fun stopIfPlaying(): Boolean {
@@ -252,8 +276,9 @@ class AdhanPlaybackService : Service() {
             val audio = context.getSystemService(AudioManager::class.java)
             try {
                 // Preserve a volume change made by the user during playback.
-                if (audio.getStreamVolume(AudioManager.STREAM_ALARM) == prefs.getInt("applied", -1)) {
-                    audio.setStreamVolume(AudioManager.STREAM_ALARM, prefs.getInt("original", 0), 0)
+                val stream = prefs.getInt("stream", AudioManager.STREAM_ALARM)
+                if (audio.getStreamVolume(stream) == prefs.getInt("applied", -1)) {
+                    audio.setStreamVolume(stream, prefs.getInt("original", 0), 0)
                 }
                 prefs.edit().clear().commit()
             } catch (_: SecurityException) { /* Retry recovery after DND ends. */ }

@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -749,7 +750,7 @@ class _DailyRoutinePageClassState extends State<DailyRoutinePageClass>
         final double maxHeight = MediaQuery.of(context).size.height * 0.82;
         return Directionality(
           textDirection: ui.TextDirection.rtl,
-          child: SafeArea(
+          child: FestivalPageBody(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxHeight),
               child: Padding(

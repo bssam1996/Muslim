@@ -119,7 +119,9 @@ class HomeAppWidgetWide : HomeWidgetProvider() {
         setTextViewText(R.id.gregorianDate_text, gregorianDate)
         setTextViewText(R.id.hijriDate_text, hijriDate)
 
-        applyAdaptiveSizing(context, size,
+        val appearance = WidgetAppearance(context, widgetData)
+        val marker = appearance.marker(this, size.width >= 270f && size.height >= 100f)
+        applyAdaptiveSizing(context, size, marker,
             listOf(R.id.fajr_label to fajrLabel, R.id.sunrise_label to sunriseLabel,
                 R.id.dhuhr_label to dhuhrLabel, R.id.asr_label to asrLabel,
                 R.id.maghrib_label to maghribLabel, R.id.isha_label to ishaLabel),
@@ -129,12 +131,13 @@ class HomeAppWidgetWide : HomeWidgetProvider() {
             listOf(R.id.gregorianDate_text to gregorianDate,
                 R.id.hijriDate_text to hijriDate))
 
-        WidgetAppearance(context, widgetData).classic(this, nextPrayerKey, wide = true)
+        appearance.classic(this, nextPrayerKey, wide = true)
     }
 
     private fun RemoteViews.applyAdaptiveSizing(
         context: Context,
         size: SizeF,
+        marker: Boolean,
         labels: List<Pair<Int, String?>>,
         times: List<Pair<Int, String?>>,
         dates: List<Pair<Int, String?>>
@@ -150,33 +153,34 @@ class HomeAppWidgetWide : HomeWidgetProvider() {
         // Match the XML's root padding, header weights, margins and card borders.
         val weightedWidth = (size.width - 16f - 6f).coerceAtLeast(0f)
         val prayerWidth = ((weightedWidth * 0.76f - 15f) / 6f - 4f) * density
-        val dateWidth = (weightedWidth * 0.24f - 10f - 4f) * density
+        val dateWidth = (weightedWidth * 0.24f - 10f - 4f - 12f) * density
 
         fun fitText(group: List<Pair<Int, String?>>, baseSp: Float,
-                    availableWidth: Float, bold: Boolean = false) {
+                    availableWidth: Float, bold: Boolean = false, minimum: Float = baseSp) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = Typeface.create("sans-serif-medium",
                     if (bold) Typeface.BOLD else Typeface.NORMAL)
             }
             var textSp = baseSp * scale
             // Measure actual translated text, including the user's system font scaling.
-            // Never shrink below the existing size when a narrow widget is already crowded.
-            while (textSp > baseSp) {
+            // Allow dates to shrink further to leave room for the moon.
+            while (textSp > minimum) {
                 paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, textSp, metrics)
                 val fitsWidth = group.all { paint.measureText(it.second.orEmpty()) <= availableWidth }
                 val lineHeight = paint.fontMetrics.let { it.bottom - it.top }
-                val fitsHeight = lineHeight <= ((size.height - 20f) * density - gap) / 2f
+                val reserved = if (marker && group === dates) 32f else 0f
+                val fitsHeight = lineHeight <= ((size.height - 20f - reserved) * density - gap) / 2f
                 if (fitsWidth && fitsHeight) break
-                textSp = (textSp - 0.5f).coerceAtLeast(baseSp)
+                textSp = (textSp - 0.5f).coerceAtLeast(minimum)
             }
             group.forEach { (id, _) -> setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, textSp) }
         }
 
         fitText(labels, 9f, prayerWidth)
         fitText(times, 10f, prayerWidth, bold = true)
-        fitText(dates, 10f, dateWidth)
+        fitText(dates, 10f, dateWidth, minimum = 6f)
         times.forEach { (id, _) -> setViewPadding(id, 0, gap, 0, 0) }
-        setViewPadding(R.id.hijriDate_text, 0, gap, 0, 0)
+        setViewPadding(R.id.widget_hijri_row, 0, gap, 0, 0)
     }
 
 }

@@ -1,4 +1,7 @@
 import 'shared/prayer_countdown.dart';
+import 'shared/celebration_banner.dart';
+import 'shared/festival_page_body.dart';
+import 'shared/app_appearance.dart';
 import 'shared/content_height_page_view.dart';
 import 'shared/prayer_date_header.dart';
 import 'shared/prayer_time_row.dart';
@@ -495,6 +498,12 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
     );
     final displayTimings = await api_utils.getTimings24System(dated.timings);
     if (!mounted || prayerDate(DateTime.now()) != baseDate) return;
+    if (day == 0) {
+      AppAppearanceScope.maybeOf(context)?.updateCalendar(
+        baseDate,
+        hijri: dated.dateData['hijri']?['date']?.toString(),
+      );
+    }
     setState(() {
       _prayerDays[day] = dated;
       _updateNextPrayer();
@@ -648,7 +657,8 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
                       ],
                     ),
             ),
-            child: SafeArea(
+            child: FestivalPageBody(
+              home: true,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: Padding(
@@ -684,6 +694,8 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
         ),
       if (_isRefreshing)
         LinearProgressIndicator(color: AppPalette.of(context).accent),
+      if (AppPalette.of(context).celebration case final celebration?)
+        CelebrationBanner(celebration: celebration),
       _buildDashboard(pageController),
     ],
   );
@@ -717,7 +729,8 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
         ],
       ),
     );
-    if (!_styledWeb) return dashboard;
+    if (!_styledWeb || AppPalette.of(context).celebration != null)
+      return dashboard;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -934,8 +947,9 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
             compact: true,
             maxColumns: 2,
             children: [
-              for (final (title, asset, icon, page) in pages)
+              for (final (index, (title, asset, icon, page)) in pages.indexed)
                 HomeActionTile(
+                  artworkIndex: index,
                   title: title.tr(),
                   assetPath: asset,
                   icon: icon,
@@ -1008,8 +1022,9 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
           HomeActionGrid(
             compact: kIsWeb && MediaQuery.sizeOf(context).width >= 600,
             children: [
-              for (final item in utilityItems)
+              for (final (index, item) in utilityItems.indexed)
                 HomeActionTile(
+                  artworkIndex: index,
                   title: item.titleKey.tr(),
                   styled: _styledWeb,
                   icon: _actionIcon(item.assetPath),
@@ -1051,8 +1066,9 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
           HomeActionGrid(
             compact: kIsWeb && MediaQuery.sizeOf(context).width >= 600,
             children: [
-              for (final item in activityItems)
+              for (final (index, item) in activityItems.indexed)
                 HomeActionTile(
+                  artworkIndex: index,
                   title: item.titleKey.tr(),
                   styled: _styledWeb,
                   icon: _actionIcon(item.assetPath),

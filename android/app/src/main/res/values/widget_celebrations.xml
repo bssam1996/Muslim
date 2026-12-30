@@ -1,0 +1,5 @@
+<resources>
+    <item name="widget_ramadan" type="drawable">@drawable/widget_ramadan_light</item>
+    <item name="widget_fitr" type="drawable">@drawable/widget_fitr_light</item>
+    <item name="widget_adha" type="drawable">@drawable/widget_adha_light</item>
+</resources>

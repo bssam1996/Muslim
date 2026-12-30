@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
+import 'festival_art.dart';
 
 class PrayerTimeRow extends StatelessWidget {
   const PrayerTimeRow({
@@ -57,7 +58,22 @@ class PrayerTimeRow extends StatelessWidget {
                     child: title,
                   ),
                 ),
-                const SizedBox(width: 64),
+                SizedBox(
+                  width: 64,
+                  child: palette.celebration == null
+                      ? null
+                      : Center(
+                          child: CustomPaint(
+                            size: Size.square(selected ? 32 : 12),
+                            painter: FestivalArt(
+                              palette.celebration!,
+                              FestivalSurface.marker,
+                              dark: palette.dark,
+                              variant: selected ? 0 : 2,
+                            ),
+                          ),
+                        ),
+                ),
                 Expanded(
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,

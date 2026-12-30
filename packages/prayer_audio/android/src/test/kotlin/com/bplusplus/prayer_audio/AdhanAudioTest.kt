@@ -153,11 +153,12 @@ class AdhanAudioTest {
         } catch (_: SecurityException) { }
     }
 
-    private fun withControls(block: (AdhanPlaybackService, JSONObject) -> Unit) {
+    private fun withControls(adjustable: Boolean = false, block: (AdhanPlaybackService, JSONObject) -> Unit) {
         val controller = Robolectric.buildService(AdhanPlaybackService::class.java).create()
         val service = controller.get()
         val alarm = JSONObject().put("id", 123).put("name", "Fajr").put("body", "Prepare")
             .put("title", "Reminder before Fajr").put("stopLabel", "Stop").put("forceSound", true)
+        alarm.put("volumeButtons", adjustable)
         service.startControls(alarm, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         try { block(service, alarm) } finally { controller.destroy() }
     }
@@ -203,6 +204,26 @@ class AdhanAudioTest {
             shadowOf(Looper.getMainLooper()).idle()
             assertFalse(AdhanPlaybackService.running)
             assertEquals("future-alarm", AdhanAlarms.store(context).getString("future", null))
+        }
+    }
+
+    @Test fun volumeUpAlsoStopsByDefault() {
+        withControls { _, _ ->
+            assertTrue(AdhanPlaybackService.handleVolumeKey(AudioManager.ADJUST_RAISE))
+            assertFalse(AdhanPlaybackService.running)
+        }
+    }
+
+    @Test fun adjustableAdhanSurvivesBothVolumeDirectionsAndStillRespondsToStop() {
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
+        withControls(adjustable = true) { _, _ ->
+            for (direction in listOf(AudioManager.ADJUST_LOWER, AudioManager.ADJUST_RAISE)) {
+                assertTrue(AdhanPlaybackService.handleVolumeKey(direction))
+                context.contentResolver.notifyChange(Settings.System.CONTENT_URI, null)
+                shadowOf(Looper.getMainLooper()).idle()
+                assertTrue(AdhanPlaybackService.running)
+            }
+            assertTrue(AdhanPlaybackService.stopIfPlaying())
         }
     }
 

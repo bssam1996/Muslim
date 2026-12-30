@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import '../../utils/snapshot_cache.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'dart:convert';
@@ -178,7 +179,7 @@ class _MonthsPageClassState extends State<MonthsPageClass> {
           ),
         ],
       ),
-      body: SafeArea(
+      body: FestivalPageBody(
         child: GestureDetector(
           onHorizontalDragStart: (_) => _monthSwipeDistance = 0,
           onHorizontalDragUpdate: (details) =>

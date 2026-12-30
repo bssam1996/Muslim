@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="prayer_times_unavailable">مواقيت الصلاة غير متاحة لليوم</string>
+    <string-array name="moon_phases">
+        <item>المحاق</item>
+        <item>الهلال المتزايد</item>
+        <item>التربيع الأول</item>
+        <item>الأحدب المتزايد</item>
+        <item>البدر</item>
+        <item>الأحدب المتناقص</item>
+        <item>التربيع الأخير</item>
+        <item>الهلال المتناقص</item>
+    </string-array>
 </resources>

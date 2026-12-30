@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -183,7 +184,7 @@ class _QuizPageClassState extends State<QuizPageClass>
                 ],
               ),
             ),
-            child: SafeArea(child: _buildBody()),
+            child: FestivalPageBody(child: _buildBody()),
           ),
           IgnorePointer(
             child: AnimatedBuilder(

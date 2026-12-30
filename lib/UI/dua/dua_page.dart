@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:flutter/material.dart';
 import '../azkar/azkar_page.dart';
 import 'data/dua_repository.dart';
@@ -268,7 +269,7 @@ class _DuaLibraryPageState extends State<DuaLibraryPage> {
             ),
             body: !_loaded
                 ? const Center(child: CircularProgressIndicator())
-                : SafeArea(
+                : FestivalPageBody(
                     child: Align(
                       alignment: Alignment.topCenter,
                       child: ConstrainedBox(

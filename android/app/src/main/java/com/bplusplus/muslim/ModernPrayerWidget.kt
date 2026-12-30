@@ -99,6 +99,9 @@ abstract class ModernPrayerWidget(private val wide: Boolean) : HomeWidgetProvide
         val views = RemoteViews(context.packageName, if (wide) R.layout.home_app_widget_modern_wide
             else R.layout.home_app_widget_modern_portrait)
         val appearance = WidgetAppearance(context, data)
+        WidgetMoon.bind(context, views)
+        val marker = appearance.marker(views, width >= 184f && !compactPortrait && !compactWide)
+        val landscape = appearance.landscape(views, height >= (if (wide) 120f else 245f))
         appearance.background(views, R.id.layout_root, R.drawable.widget_modern_background_light,
             R.drawable.widget_modern_background, R.drawable.widget_modern_background_system)
         appearance.text(views, R.id.modern_hijri_top, "#805A12", "#E6C885")
@@ -141,15 +144,15 @@ abstract class ModernPrayerWidget(private val wide: Boolean) : HomeWidgetProvide
             px(horizontalPadding), px(verticalPadding))
         views.setOnClickPendingIntent(R.id.layout_root,
             HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java))
-        val dateHeight = fit(listOf(R.id.modern_hijri_top to hijri, R.id.modern_gregorian_top to gregorian),
-            if (compactWide) 14f else 16f, innerWidth / 2 - if (wide) 12f else 4f,
-            if (wide) { if (compactWide) 16f else 24f } else 14f + 10f * portraitScale)
+        val dateHeight = maxOf(if (marker) 22f else 12f, fit(listOf(R.id.modern_hijri_top to hijri, R.id.modern_gregorian_top to gregorian),
+            if (compactWide) 14f else 16f, (innerWidth - (if (marker) 22f else 0f)) / 2 - 14f - if (wide) 12f else 4f,
+            if (wide) { if (compactWide) 16f else 24f } else 14f + 10f * portraitScale))
         val dateGap = if (wide) { if (compactWide) 0f else 4f }
             else (14f + 14f * portraitScale - dateHeight).coerceAtLeast(0f)
         // Inset wide dates away from the corners; compact portrait dates use the full width.
         views.setViewPadding(R.id.modern_dates, if (wide) px(8f) else 0, 0,
             if (wide) px(8f) else 0, px(dateGap))
-        val bodyHeight = height - verticalPadding * 2 - dateHeight - dateGap
+        val bodyHeight = height - verticalPadding * 2 - dateHeight - dateGap - (if (landscape) 32f else 0f)
 
         if (wide) {
             // Dates share the top line, leaving the full width for six larger prayer columns.
@@ -177,9 +180,9 @@ abstract class ModernPrayerWidget(private val wide: Boolean) : HomeWidgetProvide
             views.setViewVisibility(prayer.marker, if (compactWide || compactPortrait) View.GONE
                 else if (highlighted) View.VISIBLE else View.INVISIBLE)
             appearance.text(views, prayer.label, if (highlighted) "#805A12" else "#4B6078",
-                if (highlighted) "#E6C885" else "#AFBDCF")
+                if (highlighted) "#E6C885" else "#AFBDCF", highlighted)
             appearance.text(views, prayer.time, if (highlighted) "#805A12" else "#172B44",
-                if (highlighted) "#E6C885" else "#F5F3EC")
+                if (highlighted) "#E6C885" else "#F5F3EC", highlighted)
         }
         return views
     }

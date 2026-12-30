@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../utils/snapshot_cache.dart';
@@ -188,7 +189,7 @@ class _NearestMosquePageClassState extends State<NearestMosquePageClass> {
             ],
           ),
         ),
-        child: SafeArea(
+        child: FestivalPageBody(
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(

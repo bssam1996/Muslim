@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'contactus.dart';
@@ -10,7 +11,7 @@ class ContactPageClass extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text('Contact_Title'.tr())),
-      body: SafeArea(
+      body: FestivalPageBody(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ContactUs(

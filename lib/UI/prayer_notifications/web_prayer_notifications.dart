@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/app_dropdown.dart';
 import '../../shared/app_theme.dart';
+import '../../shared/festival_page_body.dart';
 import '../../shared/constants.dart';
 import '../../utils/api_utils.dart';
 import '../../utils/helper.dart';
@@ -204,6 +205,18 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications>
                     }),
             ),
           ),
+        if (enabled && PRAYER_NOTIFICATION_NAMES.contains(name))
+          TextButton.icon(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                    for (final prayer in PRAYER_NOTIFICATION_NAMES) {
+                      _prayers[prayer] = _prayers[name];
+                    }
+                  }),
+            icon: const Icon(Icons.copy_all_outlined),
+            label: Text('Web_Prayer_Apply_All'.tr()),
+          ),
       ],
     );
   }
@@ -221,120 +234,129 @@ class _WebPrayerNotificationsState extends State<WebPrayerNotifications>
         decoration: BoxDecoration(
           gradient: AppPalette.of(context).webContentGradient,
         ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              if (_busy) const LinearProgressIndicator(),
-              const SizedBox(height: 12),
-              Text(_availability.tr()),
-              if (!_busy &&
-                  !_active &&
-                  !(_prefs != null && _service.pendingRemoval(_prefs!))) ...[
-                const SizedBox(height: 14),
-                WebNotificationSetupGuide(
-                  browser: _service.browser.info,
-                  needsInstallation: _service.browser.needsInstallation,
-                  supported: _service.browser.supported,
-                  permission: _service.browser.permission,
-                ),
-              ],
-              if (supported && _location != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.location_on_outlined),
-                  title: Text(_location!),
-                  subtitle: Text('Settings_Location_Title'.tr()),
-                ),
-              if (supported && _location == null && !_busy)
-                TextButton.icon(
-                  icon: const Icon(Icons.location_on_outlined),
-                  label: Text('Settings_Location_Change'.tr()),
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            SettingsPageClass(prefs: widget.preferences),
-                      ),
-                    );
-                    if (!mounted) return;
-                    _refresh();
-                  },
-                ),
-              if (_active)
-                Text(
-                  next == null
-                      ? 'Notifications_None_Scheduled'.tr()
-                      : (next['reminder_minutes'] == null
-                                ? 'Notifications_Next_Scheduled'
-                                : 'Prayer_Reminder_Next_Scheduled')
-                            .tr(
-                              namedArgs: {
-                                'prayer': (next['prayer'] as String).tr(),
-                                'date':
-                                    DateFormat.yMMMd(
-                                      context.locale.toLanguageTag(),
-                                    ).format(
-                                      DateTime.parse(
-                                        next['local_date'] as String,
-                                      ),
-                                    ),
-                                'time': next['local_time'] as String,
-                              },
-                            ),
-                ),
-              if (_feedback != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text(_feedback!.tr(), semanticsLabel: _feedback!.tr()),
-                ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+        child: FestivalPageBody(
+          safeArea: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
                 children: [
-                  if (supported && !_active)
-                    FilledButton(
-                      onPressed: _busy || !_canEnable ? null : _enable,
-                      child: Text('Web_Notifications_Enable'.tr()),
+                  if (_busy) const LinearProgressIndicator(),
+                  const SizedBox(height: 12),
+                  Text(_availability.tr()),
+                  if (!_busy &&
+                      !_active &&
+                      !(_prefs != null &&
+                          _service.pendingRemoval(_prefs!))) ...[
+                    const SizedBox(height: 14),
+                    WebNotificationSetupGuide(
+                      browser: _service.browser.info,
+                      needsInstallation: _service.browser.needsInstallation,
+                      supported: _service.browser.supported,
+                      permission: _service.browser.permission,
                     ),
-                  if (supported && !_active)
-                    OutlinedButton(
-                      onPressed: _busy ? null : _refresh,
-                      child: Text('Web_Notifications_Check_Again'.tr()),
+                  ],
+                  if (supported && _location != null)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.location_on_outlined),
+                      title: Text(_location!),
+                      subtitle: Text('Settings_Location_Title'.tr()),
+                    ),
+                  if (supported && _location == null && !_busy)
+                    TextButton.icon(
+                      icon: const Icon(Icons.location_on_outlined),
+                      label: Text('Settings_Location_Change'.tr()),
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                SettingsPageClass(prefs: widget.preferences),
+                          ),
+                        );
+                        if (!mounted) return;
+                        _refresh();
+                      },
                     ),
                   if (_active)
-                    OutlinedButton(
-                      onPressed: _busy ? null : _test,
-                      child: Text('Notifications_Test'.tr()),
+                    Text(
+                      next == null
+                          ? 'Notifications_None_Scheduled'.tr()
+                          : (next['reminder_minutes'] == null
+                                    ? 'Notifications_Next_Scheduled'
+                                    : 'Prayer_Reminder_Next_Scheduled')
+                                .tr(
+                                  namedArgs: {
+                                    'prayer': (next['prayer'] as String).tr(),
+                                    'date':
+                                        DateFormat.yMMMd(
+                                          context.locale.toLanguageTag(),
+                                        ).format(
+                                          DateTime.parse(
+                                            next['local_date'] as String,
+                                          ),
+                                        ),
+                                    'time': next['local_time'] as String,
+                                  },
+                                ),
                     ),
-                  if (hasCredential)
-                    TextButton(
-                      onPressed: _busy ? null : _disable,
-                      child: Text('Web_Notifications_Disable'.tr()),
+                  if (_feedback != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                        _feedback!.tr(),
+                        semanticsLabel: _feedback!.tr(),
+                      ),
                     ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (supported && !_active)
+                        FilledButton(
+                          onPressed: _busy || !_canEnable ? null : _enable,
+                          child: Text('Web_Notifications_Enable'.tr()),
+                        ),
+                      if (supported && !_active)
+                        OutlinedButton(
+                          onPressed: _busy ? null : _refresh,
+                          child: Text('Web_Notifications_Check_Again'.tr()),
+                        ),
+                      if (_active)
+                        OutlinedButton(
+                          onPressed: _busy ? null : _test,
+                          child: Text('Notifications_Test'.tr()),
+                        ),
+                      if (hasCredential)
+                        TextButton(
+                          onPressed: _busy ? null : _disable,
+                          child: Text('Web_Notifications_Disable'.tr()),
+                        ),
+                    ],
+                  ),
+                  if (supported && _publicKey != null && _location != null) ...[
+                    const SizedBox(height: 24),
+                    Text(
+                      'Prayer_Notifications_Prayers_Title'.tr(),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    for (final name in PRAYER_NAMES) _prayerControls(name),
+                    if (_active)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: FilledButton(
+                          onPressed: _busy || mapEquals(_prayers, _saved)
+                              ? null
+                              : _save,
+                          child: Text('Web_Notifications_Save'.tr()),
+                        ),
+                      ),
+                  ],
                 ],
               ),
-              if (supported && _publicKey != null && _location != null) ...[
-                const SizedBox(height: 24),
-                Text(
-                  'Prayer_Notifications_Prayers_Title'.tr(),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                for (final name in PRAYER_NAMES) _prayerControls(name),
-                if (_active)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: FilledButton(
-                      onPressed: _busy || mapEquals(_prayers, _saved)
-                          ? null
-                          : _save,
-                      child: Text('Web_Notifications_Save'.tr()),
-                    ),
-                  ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

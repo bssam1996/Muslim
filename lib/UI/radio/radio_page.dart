@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:muslim/shared/app_status.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'dart:async';
@@ -272,7 +273,7 @@ class _RadioPageClassState extends State<RadioPageClass> {
             ],
           ),
         ),
-        child: SafeArea(
+        child: FestivalPageBody(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Column(

@@ -1,0 +1,11 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="315" android:startColor="#EBE2FF" android:endColor="#DDDFFA" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item>
+        <bitmap android:src="@drawable/festival_isra_paper" android:tileMode="repeat" />
+    </item>
+</layer-list>

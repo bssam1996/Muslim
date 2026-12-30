@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import '../shared/constants.dart';
+import 'adhan_sounds.dart';
 import 'prayer_alarm_scheduler.dart';
 import 'prayer_notification_text.dart';
 import 'prayer_alert_options.dart';
@@ -24,6 +26,8 @@ class NotificationService implements PrayerAlarmBackend {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  List<String>? _recordings;
+
   @override
   Future<Set<int>> pendingIds() async {
     await init();
@@ -44,6 +48,21 @@ class NotificationService implements PrayerAlarmBackend {
 
   @override
   Future<void> schedule(PrayerAlarm alarm) async {
+    // Draw once per occurrence, including the inexact notification path.
+    // The manifest retains the user's choice so unchanged schedules stay put.
+    var sound = alarm.sound;
+    var channel = alarm.channelId;
+    if (sound == randomAdhan) {
+      final recordings = _recordings ??= bundledAdhans(
+        await AssetManifest.loadFromAssetBundle(rootBundle),
+      );
+      sound = androidRawResourceNameFromSoundKey(chooseAdhan(recordings));
+      channel = prayerNotificationAndroidChannelId(
+        alarm.name,
+        prayerNotificationModeCustomSound,
+        sound,
+      );
+    }
     final prefs = await SharedPreferences.getInstance();
     final text = await PrayerNotificationText.load(prefs, locale: alarm.locale);
     final title =
@@ -57,10 +76,12 @@ class NotificationService implements PrayerAlarmBackend {
               )
             : text.prayerBody(alarm.name));
     final independentAudio = alarm.forceSound || alarm.volume != null;
-    if (alarm.sound != null && (!alarm.isReminder || independentAudio)) {
+    if (sound != null && (!alarm.isReminder || independentAudio)) {
       try {
         await PrayerAudio.schedule({
           ...alarm.toJson(),
+          'sound': sound,
+          'channelId': channel,
           'title': title,
           'body': body,
           'stopLabel': text.text('Audio_Stop'),
@@ -79,11 +100,11 @@ class NotificationService implements PrayerAlarmBackend {
     final error = await schedulePrayerOccurrence(
       alarm.time,
       alarm.id,
-      alarm.channelId,
+      channel,
       title,
       body,
-      playSound: alarm.sound != null,
-      soundResourceName: alarm.sound == 'system' ? null : alarm.sound,
+      playSound: sound != null,
+      soundResourceName: sound == 'system' ? null : sound,
     );
     if (error.isNotEmpty) throw StateError(error);
   }

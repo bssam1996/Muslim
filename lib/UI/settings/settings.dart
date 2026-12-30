@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import '../../utils/serial_task_queue.dart';
@@ -324,7 +325,7 @@ class _SettingsPageClassState extends State<SettingsPageClass> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('Settings_Title'.tr())),
-    body: SafeArea(
+    body: FestivalPageBody(
       child: SingleChildScrollView(
         key: const PageStorageKey('settings_scroll'),
         padding: const EdgeInsets.all(16),

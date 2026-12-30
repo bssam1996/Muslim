@@ -1,3 +1,5 @@
+import 'package:muslim/shared/festival_page_body.dart';
+import '../../utils/adhan_sounds.dart';
 import '../../utils/prayer_notification_status.dart';
 import '../../utils/prayer_alert_options.dart';
 import 'prayer_alert_options_editor.dart';
@@ -182,19 +184,7 @@ class _PrayerNotificationsPageClassState
             path.split('/').last.replaceAll('.mp3', ''),
           ): path,
       };
-      final List<String> options =
-          manifest
-              .listAssets()
-              .where(
-                (assetPath) =>
-                    assetPath.startsWith('assets/adhan/') &&
-                    assetPath.toLowerCase().endsWith('.mp3'),
-              )
-              .map(adhanSoundKeyFromAssetPath)
-              .toSet()
-              .toList()
-            ..sort();
-      return options;
+      return bundledAdhans(manifest);
     } catch (_) {
       return [];
     }
@@ -243,7 +233,8 @@ class _PrayerNotificationsPageClassState
         continue;
       }
       final String selectedSound = normalizedValues[prayerName] ?? "";
-      if (selectedSound.isEmpty || !availableSounds.contains(selectedSound)) {
+      if (selectedSound != randomAdhan &&
+          !availableSounds.contains(selectedSound)) {
         normalizedValues[prayerName] = availableSounds.first;
         hasChanges = true;
       }
@@ -255,6 +246,8 @@ class _PrayerNotificationsPageClassState
   }
 
   String _adhanLabel(String soundKey) {
+    if (soundKey == randomAdhan) return 'Prayer_Adhan_Random'.tr();
+    if (soundKey == 'mashari') return 'Prayer_Adhan_Mashari'.tr();
     final String cleaned = soundKey.replaceAll(RegExp(r'[_-]+'), ' ').trim();
     if (cleaned.isEmpty) {
       return soundKey;
@@ -309,7 +302,9 @@ class _PrayerNotificationsPageClassState
       await _previewPlayer.play(
         AssetSource(
           assetPath?.replaceFirst('assets/', '') ??
-              _assetSourceFromSoundKey(soundKey),
+              _assetSourceFromSoundKey(
+                soundKey == randomAdhan ? chooseAdhan(adhanOptions) : soundKey,
+              ),
         ),
       );
       if (!mounted) {
@@ -372,7 +367,8 @@ class _PrayerNotificationsPageClassState
           ...PrayerAlertOptions.read(prefs, name).toJson(),
           ...changes,
         });
-        if (((changes.containsKey('forceSound') && next.forceSound) ||
+        if (((changes.containsKey('volumeButtons') && next.volumeButtons) ||
+                (changes.containsKey('forceSound') && next.forceSound) ||
                 (changes.containsKey('volume') && next.volume != null)) &&
             widget.requestPermissions == null &&
             !await NotificationService()
@@ -388,6 +384,61 @@ class _PrayerNotificationsPageClassState
         }
         if (mounted) setState(() => alertOptions[name] = next);
       });
+
+  Future<void> _applyToAll(String source) async {
+    final enable = prayerNotifications[source] == true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Prayer_Apply_All'.tr()),
+        content: Text(
+          (enable ? 'Prayer_Apply_All_Enable' : 'Prayer_Apply_All_Keep').tr(
+            namedArgs: {'prayer': source.tr()},
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Prayer_Alert_Cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Prayer_Apply_All'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _performNotificationChange(() async {
+      await _stopSoundPreview();
+      final prefs = await widget.prefs;
+      final options = jsonEncode(alertOptions[source]!.toJson());
+      try {
+        for (final name in PRAYER_NOTIFICATION_NAMES.where(
+          (name) => name != source,
+        )) {
+          if (!await prefs.setString(
+                prayerNotificationSoundPreferenceKey(name),
+                prayerNotificationSounds[source]!,
+              ) ||
+              !await prefs.setString(
+                prayerNotificationModePreferenceKey(name),
+                prayerNotificationModes[source]!,
+              ) ||
+              !await prefs.setString(prayerAlertOptionsKey(name), options) ||
+              (enable &&
+                  !await prefs.setBool(
+                    prayerNotificationPreferenceKey(name),
+                    true,
+                  ))) {
+            throw StateError('Save failed');
+          }
+        }
+      } finally {
+        await _updatePrayerNotifications();
+      }
+    });
+  }
 
   Future<void> _previewReminder(String name, String resource) async {
     final asset = reminderSoundAssets[resource];
@@ -457,8 +508,7 @@ class _PrayerNotificationsPageClassState
       await _stopSoundPreview();
     }
     if (mode == prayerNotificationModeCustomSound &&
-        (nextSounds[prayerName] == null ||
-            nextSounds[prayerName] == '' ||
+        (nextSounds[prayerName] != randomAdhan &&
             !adhanOptions.contains(nextSounds[prayerName])) &&
         adhanOptions.isNotEmpty) {
       nextSounds[prayerName] = adhanOptions.first;
@@ -706,7 +756,8 @@ class _PrayerNotificationsPageClassState
     final String fallbackSound = adhanOptions.isNotEmpty
         ? adhanOptions.first
         : "";
-    final String resolvedSound = adhanOptions.contains(selectedSound)
+    final String resolvedSound =
+        selectedSound == randomAdhan || adhanOptions.contains(selectedSound)
         ? selectedSound
         : fallbackSound;
     final bool isPreviewingSound =
@@ -764,6 +815,7 @@ class _PrayerNotificationsPageClassState
                   label: "Prayer_Notifications_Sound_Title".tr(),
                   value: resolvedSound,
                   items: {
+                    randomAdhan: _adhanLabel(randomAdhan),
                     for (final soundKey in adhanOptions)
                       soundKey: _adhanLabel(soundKey),
                   },
@@ -807,6 +859,17 @@ class _PrayerNotificationsPageClassState
           isPreviewPlaying:
               _isPreviewPlaying && _previewPrayerName == 'reminder_$prayerName',
         ),
+        OutlinedButton.icon(
+          key: ValueKey('apply_all_$prayerName'),
+          onPressed:
+              _scheduleBusy ||
+                  !_supported ||
+                  !alertOptions.containsKey(prayerName)
+              ? null
+              : () => _applyToAll(prayerName),
+          icon: const Icon(Icons.copy_all_outlined),
+          label: Text('Prayer_Apply_All'.tr()),
+        ),
       ],
     );
   }
@@ -847,7 +910,7 @@ class _PrayerNotificationsPageClassState
             ],
           ),
         ),
-        child: SafeArea(
+        child: FestivalPageBody(
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.all(16),

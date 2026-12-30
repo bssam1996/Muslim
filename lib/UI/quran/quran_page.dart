@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ class _QuranPageClassState extends State<QuranPageClass> {
         iconTheme: IconThemeData(color: AppPalette.of(context).text),
       ),
       backgroundColor: AppPalette.of(context).panel,
-      body: SafeArea(
+      body: FestivalPageBody(
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(8.0),

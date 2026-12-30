@@ -22,6 +22,7 @@ class PrayerAlarm {
     required this.channelId,
     this.sound,
     this.forceSound = false,
+    this.volumeButtons = false,
     this.volume,
     this.isReminder = false,
     this.body,
@@ -37,6 +38,7 @@ class PrayerAlarm {
   final String channelId;
   final String? sound;
   final bool forceSound;
+  final bool volumeButtons;
   final double? volume;
   final bool isReminder;
   final String? body;
@@ -46,7 +48,7 @@ class PrayerAlarm {
   final int deliveryVersion;
   DateTime get occurrenceTime => prayerTime ?? time;
   String get signature =>
-      '$name|${time.millisecondsSinceEpoch}|$configuration|$channelId|$sound|$forceSound|$volume|$isReminder|$title|$body|$locale|$deliveryVersion';
+      '$name|${time.millisecondsSinceEpoch}|$configuration|$channelId|$sound|$forceSound|$volumeButtons|$volume|$isReminder|$title|$body|$locale|$deliveryVersion';
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -55,6 +57,7 @@ class PrayerAlarm {
     'channelId': channelId,
     'sound': sound,
     'forceSound': forceSound,
+    'volumeButtons': volumeButtons,
     'volume': volume,
     'isReminder': isReminder,
     'body': body,
@@ -71,6 +74,7 @@ class PrayerAlarm {
     channelId: json['channelId'] as String,
     sound: json['sound'] as String?,
     forceSound: json['forceSound'] == true,
+    volumeButtons: json['volumeButtons'] == true,
     volume: (json['volume'] as num?)?.toDouble(),
     isReminder: json['isReminder'] == true,
     body: json['body'] as String?,
@@ -221,6 +225,7 @@ class PrayerAlarmReconciler {
             channelId: channels[name]!,
             sound: sounds[name],
             forceSound: sounds[name] != null && settings.forceSound,
+            volumeButtons: sounds[name] != null && settings.volumeButtons,
             volume: sounds[name] != null ? settings.volume : null,
             title: text?.title(name),
             body: text?.prayerBody(name),

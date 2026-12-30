@@ -46,9 +46,11 @@ class ModernPrayerWidgetTest {
         }
 
     private fun render(wide: Boolean, width: Int, height: Int, arabic: Boolean = false,
-                       next: String = "asr", twelveHour: Boolean = false): View {
+                       next: String = "asr", twelveHour: Boolean = false, celebration: String? = null): View {
         val provider = if (wide) HomeAppWidgetWideModern() else HomeAppWidgetPortraitModern()
         val prefs = data(arabic, next)
+        if (celebration != null) prefs.edit().putString("widget_celebration", celebration)
+            .putString("widget_calculated_date", prefs.getString("prayer_data_date", "")).commit()
         if (twelveHour) prefs.edit().apply {
             keys.forEach { putString("${it}_text", if (arabic) "١٢:٤٥ م" else "12:45 PM") }
         }.commit()
@@ -93,6 +95,100 @@ class ModernPrayerWidgetTest {
                     output.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     bitmap.recycle()
                 }
+            }
+        }
+    }
+
+    @Test fun compactCelebrationsReserveSpaceForDatesAndTimes() {
+        for (arabic in listOf(true, false)) for (wide in listOf(true, false)) {
+            val view = render(wide, if (wide) 320 else 110, if (wide) 48 else 110, arabic,
+                celebration = "adha")
+            assertTextFits(view)
+            assertEquals(View.GONE, view.findViewById<View>(R.id.festival_marker).visibility)
+            assertEquals(View.GONE, view.findViewById<View>(R.id.festival_landscape).visibility)
+        }
+    }
+
+    @Test fun singleDayArtworkRespectsDateAndOptOut() {
+        val prefs = data()
+        val today = prefs.getString("prayer_data_date", "")
+        val settings = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        fun marker(event: String, date: String?): Boolean {
+            prefs.edit().putString("widget_celebration", event)
+                .putString("widget_calculated_date", date).commit()
+            val views = HomeAppWidgetWideModern().createViews(context, prefs, SizeF(420f, 120f))
+            return views.apply(context, FrameLayout(context))
+                .findViewById<View>(R.id.festival_marker).visibility == View.VISIBLE
+        }
+        assertTrue(marker("arafah", today))
+        assertFalse(marker("arafah", "2000-01-01"))
+        assertFalse(marker("unknown", today))
+        settings.edit().putBoolean("flutter.automatic_celebrations", false).commit()
+        try {
+            assertFalse(marker("ashura", today))
+        } finally {
+            settings.edit().remove("flutter.automatic_celebrations").commit()
+        }
+    }
+
+    @Test fun moonTracksTheLunarCycle() {
+        val dates = listOf("2000-01-06", "2000-01-14", "2000-01-21", "2000-01-28")
+        dates.forEachIndexed { index, date ->
+            val instant = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }.parse("$date 18:14")!!.time
+            assertEquals(index / 4.0, WidgetMoon.phase(instant), 0.035)
+        }
+        assertNotEquals(WidgetMoon.image(0.0).getPixel(32, 32), WidgetMoon.image(0.5).getPixel(32, 32))
+        assertEquals(WidgetMoon.image(0.25).getPixel(48, 32), WidgetMoon.image(0.75).getPixel(16, 32))
+    }
+
+    @Test fun celebrationWidgetsRenderWithMoonInAllDesigns() {
+        val events = mapOf(
+            "isra" to ("27-07-1448" to "05-01-2027"),
+            "arafah" to ("09-12-1448" to "15-05-2027"),
+            "hijri" to ("01-01-1449" to "06-06-2027"),
+            "ashura" to ("10-01-1449" to "15-06-2027"),
+            "mawlid" to ("12-03-1449" to "14-08-2027"),
+            "ramadan" to ("15-09-1448" to "22-02-2027"),
+            "fitr" to ("01-10-1448" to "09-03-2027"), "adha" to ("10-12-1448" to "16-05-2027"))
+        for ((event, dates) in events) for (mode in listOf("light", "dark")) {
+            val prefs = data()
+            prefs.edit().putString("widget_calculated_date", prefs.getString("prayer_data_date", ""))
+                .putString("widget_celebration", event).putString("widget_theme_mode", mode)
+                .putString("hijriDate_text", dates.first).putString("gregorianDate_text", dates.second).commit()
+            val wide = SizeF(420f, 120f)
+            val portrait = SizeF(240f, 320f)
+            val designs = mapOf(
+                "portrait" to (HomeAppWidget().createViews(context, prefs) to SizeF(240f, 200f)),
+                "wide" to (HomeAppWidgetWide().createViews(context, prefs, wide) to wide),
+                "modernPortrait" to (HomeAppWidgetPortraitModern().createViews(context, prefs, portrait) to portrait),
+                "modernWide" to (HomeAppWidgetWideModern().createViews(context, prefs, wide) to wide)
+            )
+            for ((name, design) in designs) {
+                val (remote, size) = design
+                val instant = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US).parse(dates.second + " 13:00")!!.time
+                WidgetMoon.bind(context, remote, instant)
+                val view = remote.apply(context, FrameLayout(context))
+                val density = context.resources.displayMetrics.density
+                view.measure(View.MeasureSpec.makeMeasureSpec((size.width * density).toInt(), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec((size.height * density).toInt(), View.MeasureSpec.EXACTLY))
+                view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                view.viewTreeObserver.dispatchOnPreDraw()
+                assertTextFits(view)
+                assertNotNull(view.findViewById<android.widget.ImageView>(R.id.widget_moon).drawable)
+                assertNotNull(view.findViewById<android.widget.ImageView>(R.id.festival_marker).drawable)
+                if (name.startsWith("modern")) {
+                    assertNotNull(view.findViewById<android.widget.ImageView>(R.id.festival_landscape).drawable)
+                }
+                assertEquals(mode == "light",
+                    android.graphics.Color.luminance(view.findViewById<TextView>(R.id.fajr_text).currentTextColor) < 0.5f)
+                val bitmap = Bitmap.createBitmap(view.width * 2, view.height * 2, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap).apply { scale(2f, 2f) })
+                val file = File("../../build/widget-previews/$event-$mode-$name.png")
+                file.parentFile?.mkdirs()
+                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                bitmap.recycle()
             }
         }
     }

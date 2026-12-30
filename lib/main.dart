@@ -66,10 +66,48 @@ void main() async {
   }
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key, required this.appearance, this.home});
   final AppAppearance appearance;
   final Widget? home;
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  AppAppearance get appearance => widget.appearance;
+  Timer? _midnight;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshCalendar();
+  }
+
+  void _refreshCalendar() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    appearance.updateCalendar(now);
+    _midnight = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      _refreshCalendar,
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshCalendar();
+  }
+
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppAppearanceScope(
@@ -79,10 +117,16 @@ class MyApp extends StatelessWidget {
         builder: (context, _) => MaterialApp(
           title: constants.gloabalAppName,
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.build(Brightness.light),
-          darkTheme: AppTheme.build(Brightness.dark),
+          theme: AppTheme.build(
+            Brightness.light,
+            celebration: appearance.celebration,
+          ),
+          darkTheme: AppTheme.build(
+            Brightness.dark,
+            celebration: appearance.celebration,
+          ),
           themeMode: appearance.mode,
-          home: home ?? const MyHomePage(title: 'App_Title'),
+          home: widget.home ?? const MyHomePage(title: 'App_Title'),
           // builder: EasyLoading.init(),
           builder: EasyLoading.init(
             builder: (context, child) {

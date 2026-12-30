@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:muslim/shared/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,7 +119,7 @@ class _PilgrimageJourneyPageState extends State<PilgrimageJourneyPage> {
           ),
           body: !_loaded
               ? const Center(child: CircularProgressIndicator())
-              : SafeArea(
+              : FestivalPageBody(
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: ConstrainedBox(

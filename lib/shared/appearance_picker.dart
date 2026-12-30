@@ -1,5 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../utils/homewidget_utils.dart';
 import 'app_appearance.dart';
 import 'app_theme.dart';
 
@@ -12,12 +15,12 @@ class AppearancePicker extends StatefulWidget {
 class _AppearancePickerState extends State<AppearancePicker> {
   bool _saving = false;
 
-  Future<void> _select(AppAppearance appearance, ThemeMode? value) async {
-    if (value == null || _saving) return;
+  Future<void> _save(Future<bool> Function() change) async {
+    if (_saving) return;
     setState(() => _saving = true);
     var saved = false;
     try {
-      saved = await appearance.setMode(value);
+      saved = await change();
     } catch (_) {
       saved = false;
     }
@@ -51,7 +54,9 @@ class _AppearancePickerState extends State<AppearancePicker> {
             ),
             RadioGroup<ThemeMode>(
               groupValue: appearance.mode,
-              onChanged: (value) => _select(appearance, value),
+              onChanged: (value) {
+                if (value != null) _save(() => appearance.setMode(value));
+              },
               child: Column(
                 children: [
                   for (final mode in ThemeMode.values)
@@ -63,6 +68,24 @@ class _AppearancePickerState extends State<AppearancePicker> {
                     ),
                 ],
               ),
+            ),
+            SwitchListTile.adaptive(
+              title: Text('Celebration_Themes'.tr()),
+              subtitle: Text('Celebration_Themes_Help'.tr()),
+              value: appearance.automatic,
+              onChanged: _saving
+                  ? null
+                  : (value) => _save(() async {
+                      final saved = await appearance.setAutomatic(value);
+                      if (saved &&
+                          !kIsWeb &&
+                          defaultTargetPlatform == TargetPlatform.android) {
+                        await refreshWidgetOnly(
+                          source: 'celebration appearance',
+                        );
+                      }
+                      return saved;
+                    }),
             ),
             if (_saving) const LinearProgressIndicator(),
           ],

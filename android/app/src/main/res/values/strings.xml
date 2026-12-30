@@ -20,4 +20,14 @@
     <string name="isha_label">Isha</string>
     <string name="isha_text">00:00 AM</string>
     <string name="prayer_times_unavailable">Prayer times unavailable for today</string>
+    <string-array name="moon_phases">
+        <item>New moon</item>
+        <item>Waxing crescent</item>
+        <item>First quarter</item>
+        <item>Waxing gibbous</item>
+        <item>Full moon</item>
+        <item>Waning gibbous</item>
+        <item>Last quarter</item>
+        <item>Waning crescent</item>
+    </string-array>
 </resources>

@@ -98,4 +98,8 @@
                 android:importantForAccessibility="no" />
         </LinearLayout>
     </LinearLayout>
+    <ImageView android:id="@+id/festival_landscape"
+        android:layout_width="match_parent" android:layout_height="32dp"
+        android:scaleType="fitCenter" android:visibility="gone"
+        android:importantForAccessibility="no" />
 </LinearLayout>

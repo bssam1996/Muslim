@@ -12,6 +12,7 @@ const reminderPreviousText = 'Prayer_Reminder_Previous_Text';
 class PrayerAlertOptions {
   const PrayerAlertOptions({
     this.forceSound = false,
+    this.volumeButtons = false,
     this.volume,
     this.reminderEnabled = false,
     this.reminderMinutes = 10,
@@ -20,6 +21,7 @@ class PrayerAlertOptions {
   });
 
   final bool forceSound;
+  final bool volumeButtons;
   final double? volume;
   final bool reminderEnabled;
   final int reminderMinutes;
@@ -30,6 +32,7 @@ class PrayerAlertOptions {
 
   Map<String, dynamic> toJson() => {
     'forceSound': forceSound,
+    'volumeButtons': volumeButtons,
     'volume': volume,
     'reminderEnabled': reminderEnabled,
     'reminderMinutes': reminderMinutes,
@@ -42,6 +45,7 @@ class PrayerAlertOptions {
     final volume = json['volume'];
     return PrayerAlertOptions(
       forceSound: json['forceSound'] == true,
+      volumeButtons: json['volumeButtons'] == true,
       volume: volume is num && volume.isFinite
           ? volume.toDouble().clamp(0.0, 1.0)
           : null,

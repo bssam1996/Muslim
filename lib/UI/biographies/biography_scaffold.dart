@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:muslim/shared/app_theme.dart';
 
 const biographyHeadingStyle = TextStyle(
@@ -22,7 +23,7 @@ class BiographyScaffold extends StatelessWidget {
   Widget build(BuildContext context) => AppReaderStyle(
     child: Scaffold(
       appBar: appBar,
-      body: body,
+      body: FestivalPageBody(safeArea: false, child: body),
       bottomNavigationBar: bottomNavigationBar,
     ),
   );

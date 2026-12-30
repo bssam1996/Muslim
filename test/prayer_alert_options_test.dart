@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:math';
+import 'package:muslim/utils/adhan_sounds.dart';
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -87,6 +89,131 @@ void main() {
           );
         }
       }
+    },
+  );
+
+  test(
+    'Random schedules a valid bundled resource and matching channel per prayer',
+    () async {
+      final recordings = bundledAdhans(
+        await AssetManifest.loadFromAssetBundle(rootBundle),
+      );
+      expect(recordings, contains('mashari'));
+      expect(recordings, isNot(contains(randomAdhan)));
+      final rng = Random(17);
+      expect(
+        {
+          for (var i = 0; i < 20; i++) chooseAdhan(recordings, random: rng),
+        }.length,
+        greaterThan(1),
+      );
+      const channel = MethodChannel('com.bplusplus.muslim/prayer_audio');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <Map>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.arguments as Map);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      for (var i = 0; i < 3; i++) {
+        await NotificationService().schedule(
+          PrayerAlarm(
+            id: i,
+            name: 'Fajr',
+            time: now.add(Duration(days: i)),
+            configuration: 'location',
+            channelId: 'muslim_fajr_random',
+            sound: randomAdhan,
+            volumeButtons: true,
+          ),
+        );
+      }
+      expect(calls, hasLength(3));
+      for (final call in calls) {
+        expect(recordings, contains(call['sound']));
+        expect(call['channelId'], 'muslim_fajr_${call['sound']}');
+        expect(call['volumeButtons'], isTrue);
+      }
+    },
+  );
+
+  testWidgets(
+    'apply all copies the complete setup once and keeps prayers independent',
+    (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        prayerNotificationModePreferenceKey('Fajr'),
+        prayerNotificationModeCustomSound,
+      );
+      await prefs.setString(
+        prayerNotificationSoundPreferenceKey('Fajr'),
+        randomAdhan,
+      );
+      await prefs.setBool(prayerNotificationPreferenceKey('Isha'), false);
+      const options = PrayerAlertOptions(
+        reminderEnabled: true,
+        reminderMinutes: 27,
+        reminderText: 'Prepare',
+        reminderSound: 'mashari',
+        volumeButtons: true,
+        volume: .4,
+        forceSound: true,
+      );
+      await prefs.setString(
+        prayerAlertOptionsKey('Fajr'),
+        jsonEncode(options.toJson()),
+      );
+      var reconciles = 0;
+      await pumpDailyPage(
+        tester,
+        PrayerNotificationsPageClass(
+          prefs: Future.value(prefs),
+          loadStatus: () async => const PrayerNotificationStatus(
+            notifications: true,
+            exactAlarms: true,
+          ),
+          requestPermissions: () async => true,
+          reconcile: () async {
+            reconciles++;
+            return true;
+          },
+        ),
+        scale: 1,
+        width: 390,
+      );
+      Future<void> tap(Finder item) async {
+        await Scrollable.ensureVisible(tester.element(item), alignment: .5);
+        await tester.pumpAndSettle();
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      final tile = find.byKey(const PageStorageKey('prayer_options_Fajr'));
+      await tap(
+        find.descendant(of: tile, matching: find.text('Fajr'.tr())).first,
+      );
+      expect(find.text('Prayer_Adhan_Random'.tr()), findsWidgets);
+      await tap(find.byKey(const ValueKey('apply_all_Fajr')));
+      await tester.tap(find.byType(FilledButton).last);
+      await tester.pumpAndSettle();
+      expect(reconciles, 1);
+      for (final name in PRAYER_NOTIFICATION_NAMES) {
+        expect(prefs.getBool(prayerNotificationPreferenceKey(name)), isTrue);
+        expect(
+          prefs.getString(prayerNotificationModePreferenceKey(name)),
+          prayerNotificationModeCustomSound,
+        );
+        expect(
+          prefs.getString(prayerNotificationSoundPreferenceKey(name)),
+          randomAdhan,
+        );
+        expect(PrayerAlertOptions.read(prefs, name).toJson(), options.toJson());
+      }
+      expect(prefs.containsKey(prayerAlertOptionsKey('Sunrise')), isFalse);
+      await tap(find.byKey(const ValueKey('adhan_volume_buttons')));
+      expect(PrayerAlertOptions.read(prefs, 'Fajr').volumeButtons, isFalse);
+      expect(PrayerAlertOptions.read(prefs, 'Isha').volumeButtons, isTrue);
     },
   );
 

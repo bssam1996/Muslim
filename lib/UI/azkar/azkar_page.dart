@@ -1,3 +1,4 @@
+import 'package:muslim/shared/festival_page_body.dart';
 import 'package:flutter/material.dart';
 import 'package:muslim/shared/constants.dart' as app;
 import '../dua/dua_search.dart';
@@ -33,7 +34,7 @@ class _AzkarPageClassState extends State<AzkarPageClass> {
         }).toList();
         return Scaffold(
           appBar: AppBar(title: Text(azkarLabel(context, 'Azkar', 'الأذكار'))),
-          body: SafeArea(
+          body: FestivalPageBody(
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(

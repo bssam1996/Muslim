@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'celebration_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../UI/azkar/azkar_page.dart';
 import '../UI/biographies/biography_page.dart';
@@ -140,6 +141,8 @@ class AppDrawer extends StatelessWidget {
                 key: const PageStorageKey('app_drawer_scroll'),
                 padding: const EdgeInsets.all(AppSpacing.small),
                 children: [
+                  if (palette.celebration case final event?)
+                    CelebrationBanner(celebration: event),
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.page),
                     child: Text(

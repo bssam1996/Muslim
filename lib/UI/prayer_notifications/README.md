@@ -5,7 +5,20 @@ selection. New settings are opt-in and stored as JSON under
 `prayerNotificationOptions<Prayer>`. The master switch and each prayer switch
 control both its prayer-time alert and its reminder.
 
+Use **Apply to all prayers** inside any prayer to copy its mode, recording,
+volume settings and complete reminder to the other four. Copying from an
+enabled prayer enables all five after confirmation. Copying from a disabled
+prayer preserves the switches. The master switch stays unchanged. Each prayer
+can be edited independently after copying. Web push has a separate action for
+copying reminder timing to all five prayers before saving.
+
 ## Adhan audio
+
+**Random** draws from the bundled Adhan MP3s, including Mashari, independently
+for each scheduled occurrence. A recording may repeat. The manifest remembers
+the Random selection. The native alarm and any fallback notification receive
+the concrete recording and matching channel. Preview draws independently.
+
 
 Prayer-time sounds use the local `packages/prayer_audio` Android plugin so they
 have playback controls. Ordinary sounds use notification audio; silent/vibrate
@@ -20,9 +33,8 @@ service at the prayer instant. This requires Android's Alarms & reminders access
 The service requests transient audio focus and registers a media session for
 notification, lock screen, and volume controls. Tap the playback notification,
 use its Stop action, or use Stop current audio on the prayer notifications page
-to stop immediately. Volume down in the app stops the current sound; while the
-app is in the background, the active media session and volume observer handle
-volume changes. A transition into silent/vibrate also stops the current sound.
+to stop immediately. By default either volume button stops the current Adhan.
+In the background the volume observer detects changes to audio stream levels. A transition into silent/vibrate also stops the current sound.
 The initial ringer state is ignored by that listener, so force-play can still
 start while the phone is already silent. Stopping only affects current playback;
 it does not disable future alarms. Completion, focus loss, error, and a ten-minute
@@ -32,9 +44,14 @@ Without the silent/vibrate option, the service respects the ringer mode even whe
 a custom volume is selected. It respects Do Not Disturb's alarm policy and blocked
 notifications. No global ringer mode or DND policy is changed.
 
-Custom volume temporarily sets the alarm stream volume, independently of the
-notification stream. Android quantizes this to the device's available volume steps.
-The old alarm volume is restored on exit unless the user changed it during
+**Adjust Adhan with volume buttons** uses Android media volume and requests
+temporary exclusive audio focus. Other apps may ignore the request. This mode
+requires the native alarm service and applies to Adhan only. A fallback system
+notification after permission loss cannot provide playback controls.
+
+Custom volume temporarily sets alarm volume, or media volume for an Adhan in
+adjustable mode. Android quantizes this to the device's available volume steps.
+The previous stream volume is restored on exit unless the user changed it during
 playback. Recovery information survives process death and is checked at the next
 engine startup or reboot. Fixed-volume devices can ignore volume changes.
 The existing sound preview uses media playback; it previews the recording rather

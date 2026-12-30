@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'celebration.dart';
 
+part 'occasion_art.dart';
+
 enum FestivalSurface { banner, countdown, paper, tile, marker, landscape, trim }
 
 /// Artwork is painted behind content. Only the banner and landscape have a
@@ -453,6 +455,12 @@ class _Scene {
 
   void motif(int index) {
     switch (event) {
+      case Celebration.isra:
+      case Celebration.arafah:
+      case Celebration.hijri:
+      case Celebration.ashura:
+      case Celebration.mawlid:
+        occasionMotif(index % 3);
       case Celebration.adha:
         if (index % 3 == 0) {
           sheep(ram: true);
@@ -483,7 +491,10 @@ class _Scene {
   void panorama(double w, double h) {
     final s = math.min(h / 116, w / 350);
     // Use a fixed-height horizon so longer translated headings can wrap.
-    if (event != Celebration.adha || dark) {
+    if (dark ||
+        (event != Celebration.adha &&
+            event != Celebration.arafah &&
+            event != Celebration.ashura)) {
       for (var i = 0; i < w / 16; i++) {
         final x = (i * 157.8 + 12) % w;
         final y = (i * 59.2 + 7) % (h * .78);
@@ -496,6 +507,12 @@ class _Scene {
       }
     }
     switch (event) {
+      case Celebration.isra:
+      case Celebration.arafah:
+      case Celebration.hijri:
+      case Celebration.ashura:
+      case Celebration.mawlid:
+        occasionBanner(w, h, s);
       case Celebration.adha:
         if (dark) {
           crescent(w - 134 * s, 33 * s, 18 * s);
@@ -628,6 +645,12 @@ class _Scene {
 
   void frame(double w, double h, double s) {
     switch (event) {
+      case Celebration.isra:
+      case Celebration.arafah:
+      case Celebration.hijri:
+      case Celebration.ashura:
+      case Celebration.mawlid:
+        occasionFrame(w, h, s);
       case Celebration.adha:
         path(
           Path()
@@ -683,6 +706,12 @@ class _Scene {
   void landscape(double w, double h) {
     final s = h / 50;
     switch (event) {
+      case Celebration.isra:
+      case Celebration.arafah:
+      case Celebration.hijri:
+      case Celebration.ashura:
+      case Celebration.mawlid:
+        occasionLandscape(w, h, s);
       case Celebration.adha:
         path(
           Path()
@@ -766,7 +795,32 @@ class _Scene {
       return;
     }
     for (double x = 8; x < w; x += 26) {
-      if (event == Celebration.adha) {
+      if (event == Celebration.mawlid) {
+        at(x, h - 5, .11, rose);
+        oval(x + 12, h - 4, 4, 1.6, leaf, -.55);
+      } else if (event == Celebration.ashura) {
+        path(
+          Path()
+            ..moveTo(x - 8, h - 5)
+            ..relativeQuadraticBezierTo(6.5, -6, 13, 0)
+            ..relativeQuadraticBezierTo(6.5, 6, 13, 0),
+          tone,
+          2,
+        );
+      } else if (event == Celebration.arafah) {
+        path(
+          Path()
+            ..moveTo(x - 7, h - 2)
+            ..lineTo(x, h - 9)
+            ..lineTo(x + 7, h - 2),
+          tone,
+          2,
+        );
+        dot(x + 13, h - 5, 2, tone);
+      } else if (event == Celebration.hijri) {
+        crescent(x, h - 5, 4);
+        star(x + 13, h - 5, 4, tone);
+      } else if (event == Celebration.adha) {
         at(x, h - 5, .105, () => flower(petals: tone));
         oval(x + 12, h - 3, 4, 1.4, tone, -.6);
       } else {

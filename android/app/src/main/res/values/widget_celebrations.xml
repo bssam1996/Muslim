@@ -2,4 +2,9 @@
     <item name="widget_ramadan" type="drawable">@drawable/widget_ramadan_light</item>
     <item name="widget_fitr" type="drawable">@drawable/widget_fitr_light</item>
     <item name="widget_adha" type="drawable">@drawable/widget_adha_light</item>
+    <item name="widget_isra" type="drawable">@drawable/widget_isra_light</item>
+    <item name="widget_arafah" type="drawable">@drawable/widget_arafah_light</item>
+    <item name="widget_hijri" type="drawable">@drawable/widget_hijri_light</item>
+    <item name="widget_ashura" type="drawable">@drawable/widget_ashura_light</item>
+    <item name="widget_mawlid" type="drawable">@drawable/widget_mawlid_light</item>
 </resources>

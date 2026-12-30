@@ -2,6 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:hijri/hijri_calendar.dart';
 
 enum Celebration {
+  isra(
+    'Isra_Greeting',
+    Color(0xff452775),
+    Color(0xff7551a0),
+    Color(0xffffda90),
+  ),
+  arafah(
+    'Arafah_Greeting',
+    Color(0xff87422e),
+    Color(0xffad5534),
+    Color(0xffffd599),
+  ),
+  hijri(
+    'Hijri_Greeting',
+    Color(0xff184956),
+    Color(0xff386584),
+    Color(0xffffce7b),
+  ),
+  ashura(
+    'Ashura_Greeting',
+    Color(0xff114772),
+    Color(0xff0b657b),
+    Color(0xffacedfa),
+  ),
+  mawlid(
+    'Mawlid_Greeting',
+    Color(0xff165740),
+    Color(0xff45745e),
+    Color(0xffffc3bb),
+  ),
   ramadan(
     'Ramadan_Greeting',
     Color(0xff273573),
@@ -28,6 +58,11 @@ enum Celebration {
   final Color gold;
 
   static Celebration? fromHijri(int month, int day) => switch (month) {
+    7 when day == 27 => isra,
+    12 when day == 9 => arafah,
+    1 when day == 1 => hijri,
+    1 when day == 10 => ashura,
+    3 when day == 12 => mawlid,
     9 when day >= 1 && day <= 30 => ramadan,
     10 when day >= 1 && day <= 3 => fitr,
     12 when day >= 10 && day <= 13 => adha,

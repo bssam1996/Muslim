@@ -13,13 +13,37 @@ class CelebrationBanner extends StatelessWidget {
     builder: (context, bounds) {
       final wide = bounds.maxWidth >= 600;
       final dark = Theme.of(context).brightness == Brightness.dark;
-      final adha = celebration == Celebration.adha;
-      final lightSky = adha && !dark;
-      final colors = adha
-          ? dark
-                ? const [Color(0xff132e52), Color(0xff295279)]
-                : const [Color(0xffd9f2ff), Color(0xff8dd4f2)]
-          : [celebration.start, celebration.end];
+      final lightSky =
+          !dark &&
+          (celebration == Celebration.adha ||
+              celebration == Celebration.arafah);
+      final colors = switch (celebration) {
+        Celebration.adha =>
+          dark
+              ? const [Color(0xff132e52), Color(0xff295279)]
+              : const [Color(0xffd9f2ff), Color(0xff8dd4f2)],
+        Celebration.arafah =>
+          dark
+              ? const [Color(0xff412639), Color(0xffa94f3b)]
+              : const [Color(0xffffefd4), Color(0xffffb476)],
+        Celebration.isra when dark => const [
+          Color(0xff1c1748),
+          Color(0xff57367c),
+        ],
+        Celebration.hijri when dark => const [
+          Color(0xff102639),
+          Color(0xff24506a),
+        ],
+        Celebration.ashura when dark => const [
+          Color(0xff0c203d),
+          Color(0xff144459),
+        ],
+        Celebration.mawlid when dark => const [
+          Color(0xff0e302a),
+          Color(0xff205741),
+        ],
+        _ => [celebration.start, celebration.end],
+      };
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         clipBehavior: Clip.antiAlias,

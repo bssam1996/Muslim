@@ -30,7 +30,19 @@ void main() {
       for (final day in ['10-12', '11-12', '12-12', '13-12']) {
         expect(Celebration.on(date, hijri: '$day-1448'), Celebration.adha);
       }
-      for (final day in ['29-08', '04-10', '09-12', '14-12']) {
+      for (final day in [
+        '29-08',
+        '04-10',
+        '08-12',
+        '14-12',
+        '26-07',
+        '28-07',
+        '02-01',
+        '09-01',
+        '11-01',
+        '11-03',
+        '13-03',
+      ]) {
         expect(Celebration.on(date, hijri: '$day-1448'), isNull);
       }
     },
@@ -53,6 +65,26 @@ void main() {
       expect(appearance.celebration, isNull);
       expect(appearance.mode, ThemeMode.dark);
       appearance.dispose();
+    },
+  );
+
+  test(
+    'offline calendar rolls from Arafah into Eid and ends one-day themes',
+    () {
+      for (final (date, event) in [
+        (DateTime(2027, 1, 5), Celebration.isra),
+        (DateTime(2027, 5, 15), Celebration.arafah),
+        (DateTime(2027, 6, 6), Celebration.hijri),
+        (DateTime(2027, 6, 15), Celebration.ashura),
+        (DateTime(2027, 8, 14), Celebration.mawlid),
+      ]) {
+        expect(Celebration.on(date), event);
+        expect(Celebration.on(date.subtract(const Duration(days: 1))), isNull);
+        expect(
+          Celebration.on(date.add(const Duration(days: 1))),
+          event == Celebration.arafah ? Celebration.adha : null,
+        );
+      }
     },
   );
 
@@ -105,6 +137,11 @@ void main() {
             .map((widget) => widget.painter)
             .whereType<FestivalArt>();
         for (final (date, event) in [
+          ('27-07-1448', Celebration.isra),
+          ('09-12-1448', Celebration.arafah),
+          ('01-01-1449', Celebration.hijri),
+          ('10-01-1449', Celebration.ashura),
+          ('12-03-1449', Celebration.mawlid),
           ('15-09-1448', Celebration.ramadan),
           ('01-10-1448', Celebration.fitr),
           ('10-12-1448', Celebration.adha),

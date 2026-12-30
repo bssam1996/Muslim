@@ -1,0 +1,11 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="315" android:startColor="#DCF5E7" android:endColor="#FFE0E5" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item>
+        <bitmap android:src="@drawable/festival_mawlid_paper" android:tileMode="repeat" />
+    </item>
+</layer-list>

@@ -109,6 +109,28 @@ class ModernPrayerWidgetTest {
         }
     }
 
+    @Test fun singleDayArtworkRespectsDateAndOptOut() {
+        val prefs = data()
+        val today = prefs.getString("prayer_data_date", "")
+        val settings = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        fun marker(event: String, date: String?): Boolean {
+            prefs.edit().putString("widget_celebration", event)
+                .putString("widget_calculated_date", date).commit()
+            val views = HomeAppWidgetWideModern().createViews(context, prefs, SizeF(420f, 120f))
+            return views.apply(context, FrameLayout(context))
+                .findViewById<View>(R.id.festival_marker).visibility == View.VISIBLE
+        }
+        assertTrue(marker("arafah", today))
+        assertFalse(marker("arafah", "2000-01-01"))
+        assertFalse(marker("unknown", today))
+        settings.edit().putBoolean("flutter.automatic_celebrations", false).commit()
+        try {
+            assertFalse(marker("ashura", today))
+        } finally {
+            settings.edit().remove("flutter.automatic_celebrations").commit()
+        }
+    }
+
     @Test fun moonTracksTheLunarCycle() {
         val dates = listOf("2000-01-06", "2000-01-14", "2000-01-21", "2000-01-28")
         dates.forEachIndexed { index, date ->
@@ -122,7 +144,13 @@ class ModernPrayerWidgetTest {
     }
 
     @Test fun celebrationWidgetsRenderWithMoonInAllDesigns() {
-        val events = mapOf("ramadan" to ("15-09-1448" to "22-02-2027"),
+        val events = mapOf(
+            "isra" to ("27-07-1448" to "05-01-2027"),
+            "arafah" to ("09-12-1448" to "15-05-2027"),
+            "hijri" to ("01-01-1449" to "06-06-2027"),
+            "ashura" to ("10-01-1449" to "15-06-2027"),
+            "mawlid" to ("12-03-1449" to "14-08-2027"),
+            "ramadan" to ("15-09-1448" to "22-02-2027"),
             "fitr" to ("01-10-1448" to "09-03-2027"), "adha" to ("10-12-1448" to "16-05-2027"))
         for ((event, dates) in events) for (mode in listOf("light", "dark")) {
             val prefs = data()
